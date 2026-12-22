@@ -17,8 +17,13 @@ concurrency:
 
 jobs:
   verify:
-    name: Lint / Format / Typecheck / Test / Build
+    name: Lint / Format / Typecheck / Test / Build (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,7 +35,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: pnpm
 
       - name: Install dependencies
@@ -50,6 +55,12 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Standalone HTML smoke
+        # 技能 CLI 在仓库内运行：委托应用构建脚本产出单体 HTML 并做等价性核对
+        run: |
+          node .agents/skills/monopane-build/scripts/canvas.mjs build examples/monopane-canvas.json "$RUNNER_TEMP/monopane-smoke.html"
+          node .agents/skills/monopane-build/scripts/canvas.mjs check examples/monopane-canvas.json "$RUNNER_TEMP/monopane-smoke.html"
 
       - name: Verify build outputs
         run: |

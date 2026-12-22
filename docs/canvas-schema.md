@@ -67,7 +67,7 @@ y = row * 380
 | --------------- | ---- | ------------------------------------------------------------------------------- | ---------- |
 | `group-db`      | 3    | 按表名字母序，逐行填充                                                          | 12         |
 | `group-arch`    | 4    | 按分层从上到下（前端 → 网关 → 服务 → 数据）                                     | 16         |
-| `group-flow`    | 10   | 拓扑分层：列 = 流程深度（入口第 0 列），主路径一条直线（row 0），分支按深度下挂 | 20         |
+| `group-flow`    | 14   | 拓扑分层：列 = 流程深度（入口第 0 列），主路径一条直线（row 0），分支按深度下挂 | 20         |
 | `group-runtime` | 3    | 从启动到请求响应顺序                                                            | 12         |
 | `group-seq`     | 4    | 按时间线从上到下                                                                | 12         |
 | `group-df`      | 4    | 数据源 → 转换 → 存储                                                            | 12         |
@@ -251,7 +251,7 @@ y = row * 380
 
 ### 3.7 `group` 区域容器
 
-见 2.1。仅用于四大区域，容器不可嵌套，子节点通过 `blockIDs` 声明。
+见 2.1。容器对应 2.1 的六个区域 slot id（`group-db` / `group-arch` / `group-flow` / `group-runtime` / `group-seq` / `group-df`），按 slot id 识别而非标题；`data.title` 与 `data.color` 可自定义。容器不可嵌套，子节点通过 `blockIDs` 声明。
 
 ### 3.8 `seq-participant` / `seq-message` 时序图节点
 
@@ -354,4 +354,4 @@ y = row * 380
 ## 6. 版本演进
 
 - `1.0`：初始版本，四大区域 + 7 类节点 + 3 类连线。（2026-09-25）
-- `1.1`：扩展节点类型：`db-view`、`flow-subprocess` / `flow-parallel` / `flow-delay` / `flow-notify`、`runtime-event` / `runtime-scheduled`。（2026-09-26）
+- `1.1`：扩展节点类型：`db-view`、`flow-subprocess` / `flow-parallel` / `flow-delay` / `flow-notify`、`runtime-event` / `runtime-scheduled`；区域从四大扩为六个 slot（新增 `group-seq` 时序图 / `group-df` 数据流图），区域容器按 slot id 识别、标题与配色可自定义；新增 `note` 便签节点与时序图节点 `seq-participant` / `seq-message`、数据流图节点 `df-source` / `df-transform` / `df-store`。（2026-09-26）

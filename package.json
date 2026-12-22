@@ -2,7 +2,7 @@
   "name": "monopane",
   "version": "1.0.0",
   "private": true,
-  "description": "把任意代码仓库解析成一张四大区域的项目文档画布：数据库结构、项目架构、代码流程、项目运行逻辑",
+  "description": "把代码仓库、网站或产品文档解析成一张项目文档画布（Canvas Schema v1.1）：数据库、架构、流程、运行逻辑、时序图、数据流图",
   "license": "MIT",
   "homepage": "https://boommanpro.github.io/monopane/",
   "repository": {
@@ -16,10 +16,16 @@
     "canvas",
     "diagram",
     "architecture",
+    "architecture-diagram",
     "er-diagram",
     "flowchart",
-    "flowgram",
-    "code-visualization"
+    "sequence-diagram",
+    "dataflow-diagram",
+    "documentation",
+    "code-visualization",
+    "ai-agents",
+    "agent-skills",
+    "flowgram"
   ],
   "packageManager": "pnpm@11.24.0",
   "engines": {
@@ -33,7 +39,7 @@
     "lint:fix": "pnpm -r --if-present lint:fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm --filter @monopane/canvas test",
+    "test": "pnpm -r --if-present test && node --test .agents/skills/monopane-build/scripts/*.test.mjs",
     "test:watch": "pnpm --filter @monopane/canvas test:watch",
     "clean": "pnpm -r --if-present clean",
     "changeset": "changeset",

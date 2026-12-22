@@ -7,26 +7,37 @@
  *   layout   自动布局：子节点不用写坐标，按 blockIDs 顺序行优先填充网格；
  *            支持 data.slot 提示自动归区，缺失的区域容器自动补建
  *   validate 深度校验（委托 validate-canvas.mjs，交付唯一门槛）
- *   build    构建离线单体 HTML（委托 packages/app/scripts/build-standalone.mjs），
- *            构建完自动执行注入等价性核对
+ *   build    构建离线单体 HTML，构建完自动执行注入等价性核对。
+ *            本技能目录完全自包含：仓库内委托 packages/app/scripts/build-standalone.mjs
+ *            （自动补建 canvas dist 与模板）；仓库外用 --template / 环境变量 / 缓存 /
+ *            下载（GitHub Release）获得模板，无需 clone、无需 pnpm install。
  *   check    单独执行「JSON ↔ HTML 注入数据」等价性核对
  *
  * 区域契约与 packages/canvas/src/constants.ts、scripts/validate-canvas.mjs 保持一致（同步修改）。
+ * 注入 / 序列化 / 等价性比较的统一实现在 ./standalone-core.mjs。
  *
  * 用法：node canvas.mjs <command> ...
- * 所有命令均可在任意 cwd 下执行：脚本自行向上查找 pnpm-workspace.yaml 定位仓库根。
+ * 所有命令均可在任意 cwd 下执行；除仓库内的 build 自动构建外，不依赖 monopane 仓库。
  */
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import {
+  DATA_PLACEHOLDER,
+  documentsEquivalent,
+  extractInjectedData,
+  injectCanvasData,
+} from './standalone-core.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const VALIDATE_SCRIPT = join(SCRIPT_DIR, 'validate-canvas.mjs');
 
 /** 区域契约（slot id → 原点/列数/上限/默认标题配色），与 constants.ts 同步 */
-const AREAS = {
+export const AREAS = {
   'group-db': {
     title: '数据库结构与关联',
     color: 'Blue',
@@ -70,10 +81,10 @@ const AREAS = {
     limit: 12,
   },
 };
-const COL_WIDTH = 460;
-const ROW_HEIGHT = 380;
+export const COL_WIDTH = 460;
+export const ROW_HEIGHT = 380;
 /** init --areas 的简写 */
-const AREA_ALIASES = {
+export const AREA_ALIASES = {
   db: 'group-db',
   arch: 'group-arch',
   flow: 'group-flow',
@@ -82,25 +93,52 @@ const AREA_ALIASES = {
   df: 'group-df',
 };
 
-function fail(message) {
+/** 模板默认下载地址（GitHub Release 资产，可用 MONOPANE_TEMPLATE_URL 覆盖） */
+export const DEFAULT_TEMPLATE_URL =
+  'https://github.com/boommanpro/monopane/releases/latest/download/viewer-template.html';
+/** 模板下载超时（毫秒） */
+export const DOWNLOAD_TIMEOUT_MS = 60_000;
+
+export function fail(message) {
   console.error(`[canvas] ${message}`);
   process.exit(1);
 }
 
-/** 从脚本位置向上查找 pnpm-workspace.yaml 定位仓库根 */
-function findRepoRoot() {
-  let dir = SCRIPT_DIR;
-  while (dir !== dirname(dir)) {
-    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir;
-    dir = dirname(dir);
+/**
+ * 从脚本位置（其次 cwd）向上查找 monopane 仓库根（pnpm-workspace.yaml + app 构建脚本）。
+ * 仓库外（如技能目录被拷贝到别处）返回 null，不报错。
+ */
+export function tryFindRepoRoot() {
+  for (const start of [SCRIPT_DIR, process.cwd()]) {
+    let dir = resolve(start);
+    while (true) {
+      if (
+        existsSync(join(dir, 'pnpm-workspace.yaml')) &&
+        existsSync(join(dir, 'packages', 'app', 'scripts', 'build-standalone.mjs'))
+      ) {
+        return dir;
+      }
+      const parent = dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
   }
-  fail(
-    '无法定位 monopane 仓库根（向上未找到 pnpm-workspace.yaml）。请在 monopane 仓库内使用本脚本。'
-  );
+  return null;
 }
 
-function usage() {
-  console.log(`用法：node canvas.mjs <command> [args]
+/** 模板缓存目录：XDG_CACHE_HOME 优先，否则 ~/.cache */
+export function findCacheDir(env = process.env) {
+  const xdg = env.XDG_CACHE_HOME?.trim();
+  return xdg ? xdg : join(homedir(), '.cache');
+}
+
+/** 模板缓存文件：<cacheDir>/monopane/viewer-template.html */
+export function getCacheFile(env = process.env) {
+  return join(findCacheDir(env), 'monopane', 'viewer-template.html');
+}
+
+export function usage() {
+  return `用法：node canvas.mjs <command> [args]
 
 命令：
   init <output.json> [--areas db,arch,flow,runtime,seq,df] [--title <slot>=<标题>]... [--force]
@@ -113,13 +151,23 @@ function usage() {
       子节点可写 data.slot: "group-flow" 代替手工填 blockIDs，缺失的区域容器自动补建。
   validate <canvas.json>
       深度校验（结构、字段、连线、启发式防呆），交付唯一门槛。
-  build <canvas.json> [output.html]
+  build <canvas.json> [output.html] [--template <file>] [--no-download]
       构建离线单体 HTML，完成后自动核对注入数据与 JSON 的等价性。
+      模板按以下顺序解析：
+        1. --template <file> 指定的本地模板
+        2. 环境变量 MONOPANE_TEMPLATE 指定的本地模板
+        3. monopane 仓库内的 packages/app/public/viewer-template.html
+           （仓库内运行时委托应用构建脚本，缺失会自动构建模板与 @monopane/canvas）
+        4. 本地缓存 <缓存目录>/monopane/viewer-template.html
+           （缓存目录取 XDG_CACHE_HOME，缺省 ~/.cache）
+        5. 下载：环境变量 MONOPANE_TEMPLATE_URL 或默认 GitHub Release 地址，
+           下载成功（60 秒超时）校验通过后写入缓存
+      --no-download 或环境变量 MONOPANE_OFFLINE=1 跳过第 5 步（离线模式）。
   check <canvas.json> <output.html>
-      单独执行等价性核对：比对 HTML 内 window.__CANVAS_DATA__ 与输入 JSON 的节点/连线。`);
+      单独执行等价性核对：比对 HTML 内 window.__CANVAS_DATA__ 与输入 JSON 的节点/连线。`;
 }
 
-function loadDoc(file) {
+export function loadDoc(file) {
   const raw = JSON.parse(readFileSync(resolve(file), 'utf8'));
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.nodes)) {
     fail(`${file} 不是合法的画布 JSON（缺少 nodes 数组）`);
@@ -127,11 +175,11 @@ function loadDoc(file) {
   return raw;
 }
 
-function saveDoc(file, doc) {
+export function saveDoc(file, doc) {
   writeFileSync(resolve(file), `${JSON.stringify(doc, null, 2)}\n`, 'utf8');
 }
 
-function resolveSlot(token) {
+export function resolveSlot(token) {
   const slot = AREA_ALIASES[token] ?? token;
   if (!AREAS[slot]) {
     fail(
@@ -147,7 +195,7 @@ function resolveSlot(token) {
 // init
 // ---------------------------------------------------------------------------
 
-function cmdInit(args) {
+export function cmdInit(args) {
   const output = args[0];
   if (!output || output.startsWith('--')) fail('init 需要 <output.json> 参数');
   if (existsSync(resolve(output)) && !args.includes('--force')) {
@@ -217,7 +265,7 @@ function cmdInit(args) {
  * 3. 其余节点按到主路径的无向 BFS 距离下挂（一级分支 row 1，二级 row 2…）
  * 4. 同格冲突向下顺延；环内节点回退顺序占位
  */
-function layoutFlowGrid(children, edges, report) {
+export function layoutFlowGrid(children, edges, report) {
   const byId = new Map(children.map((node) => [node.id, node]));
   const idSet = new Set(children.map((node) => node.id));
   const flowEdges = edges.filter(
@@ -355,7 +403,7 @@ function layoutFlowGrid(children, edges, report) {
   return { grid, mainPath };
 }
 
-function cmdLayout(file) {
+export function cmdLayout(file) {
   if (!file) fail('layout 需要 <canvas.json> 参数');
   const doc = loadDoc(file);
   const groups = doc.nodes.filter((node) => node?.type === 'group');
@@ -503,65 +551,195 @@ function cmdLayout(file) {
 // validate / build / check
 // ---------------------------------------------------------------------------
 
-function cmdValidate(file) {
+export function cmdValidate(file) {
   if (!file) fail('validate 需要 <canvas.json> 参数');
   const result = spawnSync(process.execPath, [VALIDATE_SCRIPT, file], { stdio: 'inherit' });
   process.exit(result.status ?? 1);
 }
 
-function cmdBuild(file, outputArg) {
-  if (!file) fail('build 需要 <canvas.json> 参数');
-  const repoRoot = findRepoRoot();
-  const buildScript = join(repoRoot, 'packages', 'app', 'scripts', 'build-standalone.mjs');
-  if (!existsSync(buildScript)) fail(`构建脚本不存在：${buildScript}`);
-  const result = spawnSync(
-    process.execPath,
-    [buildScript, file, ...(outputArg ? [outputArg] : [])],
-    {
-      stdio: 'inherit',
-    }
-  );
-  if (result.status !== 0) fail('构建失败（见上方日志）');
-
-  const htmlPath = outputArg ? resolve(outputArg) : resolve(file).replace(/\.[^.]+$/, '.html');
-  console.log('[canvas] 构建完成，自动执行等价性核对...');
-  const ok = checkEquivalence(file, htmlPath);
-  process.exit(ok ? 0 : 1);
+/** 无法获得模板时的统一提示：列出三种解决方式 */
+function templateMissingMessage() {
+  return [
+    '无法获得 viewer 单体模板，构建终止。三种解决方式（任选其一）：',
+    '  1. clone monopane 仓库并在其中运行 build（仓库内会自动构建模板）；',
+    '  2. 用 --template <file> 指定本地模板文件（任意一份 viewer-template.html 均可）；',
+    '  3. 检查网络后重试：首次构建会从 GitHub Release 下载模板并缓存，',
+    '     也可用环境变量 MONOPANE_TEMPLATE_URL 换下载地址；离线环境可设 MONOPANE_OFFLINE=1 禁止下载。',
+  ].join('\n');
 }
 
-/** 从 HTML 中提取 window.__CANVAS_DATA__ = {...}（字符串感知的花括号配对） */
-function extractInjectedData(html) {
-  const MARK = 'window.__CANVAS_DATA__ = ';
-  const markAt = html.indexOf(MARK);
-  if (markAt === -1) return null;
-  let i = markAt + MARK.length;
-  while (i < html.length && html[i] !== '{') i++;
-  if (i >= html.length) return null;
-  const start = i;
-  let depth = 0;
-  let quote = null;
-  let escaped = false;
-  for (; i < html.length; i++) {
-    const ch = html[i];
-    if (quote) {
-      if (escaped) escaped = false;
-      else if (ch === '\\') escaped = true;
-      else if (ch === quote) quote = null;
-      continue;
+/**
+ * 下载 viewer 模板并写入缓存。body 必须包含数据占位标记，校验通过才落盘。
+ * 失败（网络错误 / 超时 / 内容异常）时抛出带中文原因的 Error。
+ */
+export async function downloadTemplate({
+  url = DEFAULT_TEMPLATE_URL,
+  cacheFile = getCacheFile(),
+  fetchImpl = globalThis.fetch,
+  timeoutMs = DOWNLOAD_TIMEOUT_MS,
+  log = () => {},
+} = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let body;
+  try {
+    const response = await fetchImpl(url, { signal: controller.signal });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
     }
-    if (ch === '"' || ch === "'" || ch === '`') {
-      quote = ch;
-    } else if (ch === '{') {
-      depth++;
-    } else if (ch === '}') {
-      depth--;
-      if (depth === 0) return html.slice(start, i + 1);
+    body = await response.text();
+  } catch (error) {
+    const reason =
+      error?.name === 'AbortError'
+        ? `超过 ${Math.round(timeoutMs / 1000)} 秒超时`
+        : error instanceof Error
+          ? error.message
+          : String(error);
+    throw new Error(`模板下载失败（${url}）：${reason}`);
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!body.includes(DATA_PLACEHOLDER)) {
+    throw new Error(`下载的内容不是有效的 viewer 模板（缺少占位标记 ${DATA_PLACEHOLDER}）`);
+  }
+  mkdirSync(dirname(cacheFile), { recursive: true });
+  writeFileSync(cacheFile, body, 'utf8');
+  log(`模板已下载并缓存到：${cacheFile}`);
+  return cacheFile;
+}
+
+/**
+ * 解析 viewer 模板路径，顺序：
+ *   (a) --template；(b) 环境变量 MONOPANE_TEMPLATE；(c) monopane 仓库内的模板；
+ *   (d) 缓存 <cacheDir>/monopane/viewer-template.html；(e) 下载（可被 --no-download /
+ *   MONOPANE_OFFLINE=1 跳过）。
+ * 成功返回 { path, source }；无法获得模板返回 null（原因通过 log 输出）。
+ */
+export async function resolveTemplatePath({
+  templateFlag,
+  noDownload = false,
+  repoRoot = tryFindRepoRoot(),
+  fetchImpl = globalThis.fetch,
+  env = process.env,
+  log = () => {},
+} = {}) {
+  // (a) / (b)：显式指定的本地模板
+  const explicit = [
+    ['--template', templateFlag],
+    ['环境变量 MONOPANE_TEMPLATE', env.MONOPANE_TEMPLATE?.trim() || undefined],
+  ];
+  for (const [source, candidate] of explicit) {
+    if (!candidate) continue;
+    if (!existsSync(candidate)) {
+      throw new Error(`指定的模板不存在：${candidate}（来源：${source}）`);
+    }
+    return { path: resolve(candidate), source };
+  }
+
+  // (c) monopane 仓库内（仓库内模板缺失时由调用方决定是否走自动构建）
+  if (repoRoot) {
+    const inRepo = join(repoRoot, 'packages', 'app', 'public', 'viewer-template.html');
+    if (existsSync(inRepo) && readFileSync(inRepo, 'utf8').includes(DATA_PLACEHOLDER)) {
+      return { path: inRepo, source: 'repo' };
     }
   }
-  return null;
+
+  const offline = noDownload || env.MONOPANE_OFFLINE === '1';
+
+  // (d) 本地缓存
+  const cacheFile = getCacheFile(env);
+  if (existsSync(cacheFile)) {
+    const cached = readFileSync(cacheFile, 'utf8');
+    if (cached.includes(DATA_PLACEHOLDER)) {
+      return { path: cacheFile, source: 'cache' };
+    }
+    log(`缓存模板缺失占位标记，忽略：${cacheFile}`);
+  }
+
+  // (e) 下载（离线模式跳过）
+  if (offline) return null;
+  const url = env.MONOPANE_TEMPLATE_URL?.trim() || DEFAULT_TEMPLATE_URL;
+  try {
+    const path = await downloadTemplate({ url, cacheFile, fetchImpl, log });
+    return { path, source: 'download' };
+  } catch (error) {
+    log(error instanceof Error ? error.message : String(error));
+    return null;
+  }
 }
 
-function checkEquivalence(file, htmlPath) {
+export async function cmdBuild(file, outputArg, flags = {}) {
+  if (!file) fail('build 需要 <canvas.json> 参数');
+  const htmlPath = outputArg ? resolve(outputArg) : resolve(file).replace(/\.[^.]+$/, '.html');
+  const repoRoot = tryFindRepoRoot();
+  const envTemplate = process.env.MONOPANE_TEMPLATE?.trim();
+
+  // 仓库内且未显式指定模板：沿用既有委托路径，画布 dist 校验 / 模板自动构建都在应用脚本里
+  if (repoRoot && !flags.template && !envTemplate) {
+    const buildScript = join(repoRoot, 'packages', 'app', 'scripts', 'build-standalone.mjs');
+    const result = spawnSync(
+      process.execPath,
+      [buildScript, file, ...(outputArg ? [outputArg] : [])],
+      { stdio: 'inherit' }
+    );
+    if (result.status !== 0) fail('构建失败（见上方日志）');
+    console.log('[canvas] 构建完成，自动执行等价性核对...');
+    process.exit(checkEquivalence(file, htmlPath) ? 0 : 1);
+  }
+
+  // 仓库外：与编辑器导入、仓库内委托路径保持同一底线——只要求结构可用（loadDoc）。
+  // 深度布局校验是 Skill 交付时的门槛（validate 命令），这里只提示不阻塞：
+  // 编辑器里自由拖拽后导出的画布通常不在网格上，仍然应当能构建离线 HTML。
+  const deep = spawnSync(process.execPath, [VALIDATE_SCRIPT, file], { stdio: 'ignore' });
+  if ((deep.status ?? 1) !== 0) {
+    console.log(
+      '[canvas] 提示：该画布未通过深度布局校验（不影响构建）；查看问题清单请执行 validate。'
+    );
+  }
+
+  let resolved;
+  try {
+    resolved = await resolveTemplatePath({
+      templateFlag: flags.template,
+      noDownload: flags.noDownload,
+      repoRoot,
+      log: (message) => console.log(`[canvas] ${message}`),
+    });
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+  if (!resolved) fail(templateMissingMessage());
+
+  const template = readFileSync(resolved.path, 'utf8');
+  if (!template.includes(DATA_PLACEHOLDER)) {
+    fail(
+      `模板格式异常：${resolved.path} 中找不到占位标记 ${DATA_PLACEHOLDER}，` +
+        '请改用 --template 指定有效模板或删除缓存后重试'
+    );
+  }
+
+  const doc = loadDoc(file);
+  const canvasData = {
+    schemaVersion: doc.schemaVersion ?? '1.1',
+    nodes: doc.nodes,
+    edges: doc.edges ?? [],
+  };
+  const html = injectCanvasData(template, canvasData);
+  if (html.includes(DATA_PLACEHOLDER)) {
+    fail('数据注入失败：产物中仍残留占位符 ' + DATA_PLACEHOLDER);
+  }
+  writeFileSync(htmlPath, html, 'utf8');
+  console.log(
+    `[canvas] 已生成 ${htmlPath}（模板来源：${resolved.source}，${(html.length / 1024).toFixed(
+      0
+    )} KB）`
+  );
+
+  console.log('[canvas] 构建完成，自动执行等价性核对...');
+  process.exit(checkEquivalence(file, htmlPath) ? 0 : 1);
+}
+
+export function checkEquivalence(file, htmlPath) {
   const input = loadDoc(file);
   const expectedNodes = input.nodes;
   const expectedEdges = input.edges ?? [];
@@ -581,7 +759,7 @@ function checkEquivalence(file, htmlPath) {
 
   const problems = [];
   const compare = (label, expected, actual) => {
-    if (JSON.stringify(expected) === JSON.stringify(actual)) return;
+    if (documentsEquivalent(expected, actual)) return;
     problems.push(label);
     if (!Array.isArray(expected) || !Array.isArray(actual)) {
       problems.push(`  ${label} 结构异常`);
@@ -596,7 +774,7 @@ function checkEquivalence(file, htmlPath) {
       const mirror = byId.get(item.id);
       if (!mirror) {
         problems.push(`  ${label} 缺少：${item.id}`);
-      } else if (JSON.stringify(item) !== JSON.stringify(mirror)) {
+      } else if (!documentsEquivalent(item, mirror)) {
         problems.push(`  ${label} 内容不一致：${item.id}`);
       }
     }
@@ -623,34 +801,70 @@ function checkEquivalence(file, htmlPath) {
   return true;
 }
 
-function cmdCheck(file, htmlPath) {
+export function cmdCheck(file, htmlPath) {
   if (!file || !htmlPath) fail('check 需要 <canvas.json> <output.html> 两个参数');
   process.exit(checkEquivalence(file, htmlPath) ? 0 : 1);
 }
 
 // ---------------------------------------------------------------------------
 
-const [command, ...args] = process.argv.slice(2);
-switch (command) {
-  case 'init':
-    cmdInit(args);
-    break;
-  case 'layout':
-    cmdLayout(args[0]);
-    break;
-  case 'validate':
-    cmdValidate(args[0]);
-    break;
-  case 'build':
-    cmdBuild(args[0], args[1] && !args[1].startsWith('--') ? args[1] : undefined);
-    break;
-  case 'check':
-    cmdCheck(args[0], args[1]);
-    break;
-  case 'help':
-  case undefined:
-    usage();
-    break;
-  default:
-    fail(`未知命令「${command}」\n\n${usage()}`);
+export async function main(argv = process.argv.slice(2)) {
+  const [command, ...args] = argv;
+  switch (command) {
+    case 'init':
+      cmdInit(args);
+      break;
+    case 'layout':
+      cmdLayout(args[0]);
+      break;
+    case 'validate':
+      cmdValidate(args[0]);
+      break;
+    case 'build': {
+      const positional = [];
+      let templateFlag;
+      let noDownload = false;
+      for (let i = 0; i < args.length; i++) {
+        const arg = args[i];
+        if (arg === '--template' || arg.startsWith('--template=')) {
+          templateFlag = arg === '--template' ? args[++i] : arg.slice('--template='.length);
+          if (!templateFlag) fail('--template 需要文件路径参数');
+        } else if (arg === '--no-download') {
+          noDownload = true;
+        } else if (arg.startsWith('--')) {
+          fail(`build 无法识别的参数：${arg}`);
+        } else {
+          positional.push(arg);
+        }
+      }
+      await cmdBuild(positional[0], positional[1], { template: templateFlag, noDownload });
+      break;
+    }
+    case 'check':
+      cmdCheck(args[0], args[1]);
+      break;
+    case 'help':
+    case undefined:
+      console.log(usage());
+      break;
+    default:
+      fail(`未知命令「${command}」\n\n${usage()}`);
+  }
+}
+
+/**
+ * 仅在直接执行本脚本时进入 CLI（作为模块被导入时不产生副作用，便于测试）。
+ * 两侧都取 realpath 比较：macOS 的临时目录（/var → /private/var）等符号链接
+ * 会让 argv[1] 与 import.meta.url 的字面路径不一致。
+ */
+const IS_MAIN = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+if (IS_MAIN) {
+  await main();
 }

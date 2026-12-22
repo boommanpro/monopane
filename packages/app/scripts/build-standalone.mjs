@@ -11,6 +11,9 @@
  *      缺失或格式异常时脚本会自动执行 MODE=viewer 构建生成，无需手动预构建；
  *   3. 把 `window.__CANVAS_DATA__ = null;` 占位替换为真实数据，写出自包含 HTML。
  *
+ * 注入 / 序列化 / 占位符语义统一由 .agents/skills/monopane-build/scripts/standalone-core.mjs 提供，
+ * 与浏览器端导出（standalone-html.ts）及技能 CLI 的等价性核对共用同一实现。
+ *
  * 输出默认与输入同目录，扩展名换成 .html。
  */
 
@@ -19,14 +22,17 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  DATA_PLACEHOLDER,
+  injectCanvasData,
+} from '../../../.agents/skills/monopane-build/scripts/standalone-core.mjs';
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** 仓库根（pnpm workspace 根，pnpm --filter 在此执行）；ROOT 是 packages/app，再向上两级 */
 const REPO_ROOT = resolve(ROOT, '..', '..');
 const TEMPLATE_FILE = join(ROOT, 'public', 'viewer-template.html');
 /** @monopane/canvas 的构建产物入口；dist 不入库（见 .gitignore），fresh clone 后必须先生成 */
 const CANVAS_DIST_ENTRY = join(REPO_ROOT, 'packages', 'canvas', 'dist', 'index.js');
-/** 必须与 src/export/standalone-html.ts 的 DATA_PLACEHOLDER 保持一致 */
-const DATA_PLACEHOLDER = 'window.__CANVAS_DATA__ = null;';
 
 /** 受支持的节点类型集合（与 packages/canvas/src/types.ts 的 CanvasNodeType 一致） */
 const VALID_NODE_TYPES = new Set([
@@ -162,11 +168,7 @@ ensureTemplate();
 const template = readFileSync(TEMPLATE_FILE, 'utf8');
 
 const canvasData = loadCanvasData(inputFile);
-const payload = JSON.stringify(canvasData).replace(/</g, '\\u003c');
-/**
- * 用函数形式替换：数据里可能包含 $& / $' 等字符，直接传字符串会被当成替换模式
- */
-const html = template.replace(DATA_PLACEHOLDER, () => `window.__CANVAS_DATA__ = ${payload};`);
+const html = injectCanvasData(template, canvasData);
 
 /** 自检：占位符必须被真实数据替换掉，残留说明注入失败，产物不可用 */
 if (html.includes(DATA_PLACEHOLDER)) {

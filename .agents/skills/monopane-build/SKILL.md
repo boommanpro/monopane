@@ -10,17 +10,26 @@ description: '把任意输入（代码仓库、网站、产品文档、直接贴
 - 数据契约唯一权威：`docs/canvas-schema.md`。**节点字段、连线语义、坐标规则不需要背**——骨架由 `init` 生成、坐标由 `layout` 计算、合法性由 `validate` 把关，照脚本报错修即可。
 - 领域层实现：`packages/canvas/src`；应用侧兜底校验：`packages/app/src/data/storage.ts`。
 
+## 安装与前置条件（自包含，无需 clone 仓库）
+
+本技能目录完全自包含：**安装 = 把整个 `monopane-build` 目录拷贝到 agent 的技能目录**，例如 `~/.claude/skills/monopane-build`，或某项目内的 `.agents/skills/monopane-build`。前置条件只有两个：
+
+1. **Node.js >= 20**（`node` 在 PATH 中）。
+2. 首次执行 `build` 时**可联网**：viewer 单体模板（约 4 MB）会从 GitHub Release 下载一次，校验通过后缓存到 `<缓存目录>/monopane/viewer-template.html`（缓存目录取 `XDG_CACHE_HOME`，缺省 `~/.cache`），之后离线可用。完全断网时用 `--template <file>` 指定一份本地模板（任意一次构建得到的 `viewer-template.html` 均可）。
+
+在 monopane 仓库内运行时模板优先取仓库内产物（`packages/app/public/viewer-template.html`），缺失时自动执行 viewer 构建并补建 `@monopane/canvas`，无需手动预构建。
+
 ## 工具链（唯一入口，先读）
 
-所有命令走 `scripts/canvas.mjs`。脚本自行向上定位 monopane 仓库根，**在任意 cwd 下执行均可**；但仓库本身需要先就绪：fresh clone 时执行 `git clone --depth 1 https://github.com/boommanpro/monopane.git && cd monopane && pnpm install`（依赖缺失时脚本会自动补建 `@monopane/canvas`）。
+所有命令走 `scripts/canvas.mjs`，在任意 cwd 下执行均可；除仓库内 build 的自动构建外，不依赖 monopane 仓库。
 
-| 命令                                                | 作用                                                                                                                                                                                                             |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `init <out.json> [--areas ...] [--title slot=标题]` | 生成骨架：区域容器、原点、默认标题、配色按契约写好。默认建 db/arch/flow/runtime 四区域，`--all` 全量                                                                                                             |
-| `layout <file>`                                     | 自动布局：子节点**不用写坐标**。flow 区域按**拓扑分层**（列 = 流程深度、主路径一条直线、分支按深度下挂），其余区域按 blockIDs 顺序行优先填网格；节点可写 `data.slot` 代替手工填 blockIDs，缺失的区域容器自动补建 |
-| `validate <file>`                                   | 深度校验（契约 + 启发式防呆），**交付唯一门槛**，报错必须修完                                                                                                                                                    |
-| `build <file> [<out.html>]`                         | 构建离线单体 HTML，并**自动核对**注入数据与 JSON 等价                                                                                                                                                            |
-| `check <file> <html>`                               | 单独执行等价性核对                                                                                                                                                                                               |
+| 命令                                                            | 作用                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init <out.json> [--areas ...] [--title slot=标题]`             | 生成骨架：区域容器、原点、默认标题、配色按契约写好。默认建 db/arch/flow/runtime 四区域，`--all` 全量                                                                                                                                                                                |
+| `layout <file>`                                                 | 自动布局：子节点**不用写坐标**。flow 区域按**拓扑分层**（列 = 流程深度、主路径一条直线、分支按深度下挂），其余区域按 blockIDs 顺序行优先填网格；节点可写 `data.slot` 代替手工填 blockIDs，缺失的区域容器自动补建                                                                    |
+| `validate <file>`                                               | 深度校验（契约 + 启发式防呆），**交付唯一门槛**，报错必须修完                                                                                                                                                                                                                       |
+| `build <file> [<out.html>] [--template <file>] [--no-download]` | 构建离线单体 HTML，并**自动核对**注入数据与 JSON 等价。模板解析顺序：`--template` → 环境变量 `MONOPANE_TEMPLATE` → monopane 仓库内模板 → 本地缓存 → 下载（默认 GitHub Release，`MONOPANE_TEMPLATE_URL` 可换下载地址）；`--no-download` 或 `MONOPANE_OFFLINE=1` 禁止下载（离线模式） |
+| `check <file> <html>`                                           | 单独执行等价性核对                                                                                                                                                                                                                                                                  |
 
 标准流程（固定五步）：
 
