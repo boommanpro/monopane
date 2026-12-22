@@ -186,11 +186,11 @@ export class AreaViewStore {
         title:
           typeof group?.data?.title === 'string' && group.data.title
             ? group.data.title
-            : spec?.title ?? mode.areaId,
+            : (spec?.title ?? mode.areaId),
         color:
           typeof group?.data?.color === 'string' && group.data.color
             ? group.data.color
-            : spec?.color ?? 'Gray',
+            : (spec?.color ?? 'Gray'),
         nodeCount: 0,
       });
     }

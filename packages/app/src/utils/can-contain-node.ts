@@ -4,6 +4,7 @@
  */
 
 import { CanvasNodeType } from '@monopane/canvas';
+
 import { type FlowNodeType } from '@flowgram.ai/free-layout-editor';
 
 /**

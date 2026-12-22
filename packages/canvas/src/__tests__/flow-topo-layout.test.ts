@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { CanvasNodeType } from '../types';
-import type { CanvasDocumentJSON, CanvasEdgeJSON, CanvasNodeJSON } from '../document';
 import { findMainFlowPath, layoutFlowByTopology } from '../graph';
+import type { CanvasDocumentJSON, CanvasEdgeJSON, CanvasNodeJSON } from '../document';
 
 const node = (id: string, type: string, data: Record<string, unknown> = {}): CanvasNodeJSON => ({
   id,

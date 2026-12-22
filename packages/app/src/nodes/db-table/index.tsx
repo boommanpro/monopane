@@ -2,8 +2,9 @@
  * 数据库表节点
  */
 
-import { nanoid } from 'nanoid';
 import { CanvasNodeType, DbFieldJSON, hasFlag } from '@monopane/canvas';
+
+import { nanoid } from 'nanoid';
 import { Field } from '@flowgram.ai/free-layout-editor';
 
 import {

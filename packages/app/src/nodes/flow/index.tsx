@@ -3,8 +3,9 @@
  * 以及扩充的 flow-subprocess / flow-parallel / flow-delay / flow-notify
  */
 
-import { nanoid } from 'nanoid';
 import { CanvasNodeType } from '@monopane/canvas';
+
+import { nanoid } from 'nanoid';
 import { Field } from '@flowgram.ai/free-layout-editor';
 
 import { CardSection, Muted, TypeBadge } from '../shared/styles';

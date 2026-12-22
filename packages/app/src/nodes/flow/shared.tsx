@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 
 import { FlowBranch } from '@monopane/canvas';
+
 import { Field } from '@flowgram.ai/free-layout-editor';
 
 import { BranchHint, CardSection, Muted } from '../shared/styles';

@@ -9,6 +9,7 @@
 import { useMemo } from 'react';
 
 import { validateCanvasFile } from '@monopane/canvas';
+
 import { DockedPanelLayer } from '@flowgram.ai/panel-manager-plugin';
 import { EditorRenderer, FreeLayoutEditorProvider } from '@flowgram.ai/free-layout-editor';
 

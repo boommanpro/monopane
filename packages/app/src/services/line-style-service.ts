@@ -7,6 +7,7 @@
  */
 
 import type { CanvasEdgeData, CanvasEdgeKind } from '@monopane/canvas';
+
 import type { FreeLayoutPluginContext } from '@flowgram.ai/free-layout-editor';
 
 import { themeStore } from '../theme';

@@ -2,8 +2,9 @@
  * 数据库视图节点：字段列表与表节点一致，用于表达只读投影 / 报表维度
  */
 
-import { nanoid } from 'nanoid';
 import { CanvasNodeType, DbFieldJSON } from '@monopane/canvas';
+
+import { nanoid } from 'nanoid';
 import { Field } from '@flowgram.ai/free-layout-editor';
 
 import { CardSection, Muted, TypeBadge } from '../shared/styles';

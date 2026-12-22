@@ -5,6 +5,7 @@
  */
 
 import type { CanvasEdgeData } from '@monopane/canvas';
+
 import { LineRenderProps } from '@flowgram.ai/free-lines-plugin';
 
 /** edge kind → CSS 变量（与主题预设联动） */

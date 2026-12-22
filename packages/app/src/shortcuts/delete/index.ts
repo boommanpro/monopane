@@ -4,6 +4,7 @@
  */
 
 import { CanvasNodeType } from '@monopane/canvas';
+
 import {
   FreeLayoutPluginContext,
   ShortcutsHandler,

@@ -4,8 +4,9 @@
 
 import { useMemo, type ReactNode } from 'react';
 
-import { debounce } from 'lodash-es';
 import { CanvasNodeType } from '@monopane/canvas';
+
+import { debounce } from 'lodash-es';
 import { createMinimapPlugin } from '@flowgram.ai/minimap-plugin';
 import { createFreeStackPlugin } from '@flowgram.ai/free-stack-plugin';
 import { createFreeSnapPlugin } from '@flowgram.ai/free-snap-plugin';

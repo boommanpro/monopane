@@ -2,8 +2,9 @@
  * 便签节点（复用脚手架的富文本便签实现）
  */
 
-import { nanoid } from 'nanoid';
 import { CanvasNodeType } from '@monopane/canvas';
+
+import { nanoid } from 'nanoid';
 
 import { FlowNodeRegistry } from '../../typings';
 import { NOTE_ICON } from '../../assets/node-icons';

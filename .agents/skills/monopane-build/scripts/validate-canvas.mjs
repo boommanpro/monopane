@@ -517,7 +517,7 @@ function report() {
     const title =
       typeof group.data?.title === 'string' && group.data.title.trim()
         ? group.data.title
-        : REGIONS[slotId]?.title ?? slotId;
+        : (REGIONS[slotId]?.title ?? slotId);
     return `${title} ${nodes}/${REGIONS[slotId]?.limit ?? '?'}`;
   });
 

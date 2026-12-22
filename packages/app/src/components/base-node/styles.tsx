@@ -20,7 +20,8 @@ export const NodeWrapperStyle = styled.div`
   border-style: solid;
   border-color: color-mix(in srgb, var(--mp-node-accent, #4d53e8) 58%, transparent);
   border-radius: 10px;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--mp-node-accent, #4d53e8) 14%, transparent),
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--mp-node-accent, #4d53e8) 14%, transparent),
     0 8px 20px color-mix(in srgb, var(--mp-node-accent, #4d53e8) 12%, transparent);
   display: flex;
   flex-direction: column;
@@ -32,7 +33,8 @@ export const NodeWrapperStyle = styled.div`
   &.selected {
     border-width: 2.5px;
     border-color: var(--mp-node-accent, #4d53e8);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mp-node-accent, #4d53e8) 20%, transparent),
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--mp-node-accent, #4d53e8) 20%, transparent),
       0 10px 24px color-mix(in srgb, var(--mp-node-accent, #4d53e8) 20%, transparent);
   }
 `;

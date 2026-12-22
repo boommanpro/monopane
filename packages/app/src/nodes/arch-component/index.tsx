@@ -2,8 +2,9 @@
  * 架构组件节点
  */
 
-import { nanoid } from 'nanoid';
 import { ArchCategory, CanvasNodeType } from '@monopane/canvas';
+
+import { nanoid } from 'nanoid';
 import { Field } from '@flowgram.ai/free-layout-editor';
 import { Tag } from '@douyinfe/semi-ui';
 

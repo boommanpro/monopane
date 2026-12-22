@@ -7,6 +7,7 @@
  */
 
 import { CanvasNodeType } from '@monopane/canvas';
+
 import {
   FlowNodeFormData,
   FormModelV2,

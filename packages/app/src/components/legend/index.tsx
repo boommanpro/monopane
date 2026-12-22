@@ -8,8 +8,9 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
-import styled from 'styled-components';
 import { CanvasNodeType } from '@monopane/canvas';
+
+import styled from 'styled-components';
 import { useClientContext } from '@flowgram.ai/free-layout-editor';
 
 import { canvasReadyStore } from '../../services/canvas-ready-store';
@@ -121,8 +122,8 @@ export const CanvasLegend = () => {
         labelByKey.set(
           key,
           key.startsWith('arch-')
-            ? ARCH_CATEGORIES[key.slice('arch-'.length) as keyof typeof ARCH_CATEGORIES]?.label ??
-                '其他'
+            ? (ARCH_CATEGORIES[key.slice('arch-'.length) as keyof typeof ARCH_CATEGORIES]?.label ??
+                '其他')
             : typeLabelOf(key)
         );
         colorByKey.set(key, resolveNodeAccent(node));

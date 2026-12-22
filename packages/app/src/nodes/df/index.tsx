@@ -2,8 +2,9 @@
  * 数据流图节点注册：df-source（数据源）/ df-transform（转换）/ df-store（存储）
  */
 
-import { nanoid } from 'nanoid';
 import { CanvasNodeType } from '@monopane/canvas';
+
+import { nanoid } from 'nanoid';
 import { Field } from '@flowgram.ai/free-layout-editor';
 
 import { CardSection, Muted, TypeBadge } from '../shared/styles';

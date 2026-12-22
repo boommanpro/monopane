@@ -6,6 +6,7 @@
  */
 
 import { CanvasNodeType, type CanvasEdgeData } from '@monopane/canvas';
+
 import {
   FlowNodeFormData,
   FlowNodeTransformData,
@@ -130,12 +131,12 @@ export function buildCanvasSvg(ctx: FreeLayoutPluginContext): string {
     const accent = registryByType.get(node.flowNodeType)?.info?.accent ?? preset.selection;
     return `
       <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${preset.cardBg}" stroke="${
-      preset.cardBorder
-    }" stroke-width="1"/>
+        preset.cardBorder
+      }" stroke-width="1"/>
       <rect x="${x}" y="${y}" width="4" height="${h}" rx="2" fill="${accent}"/>
       <text x="${x + 14}" y="${y + h / 2 + 4}" font-size="13" font-weight="600" fill="${
-      preset.cardTitle
-    }" font-family="PingFang SC, Microsoft YaHei, sans-serif">${title}</text>`;
+        preset.cardTitle
+      }" font-family="PingFang SC, Microsoft YaHei, sans-serif">${title}</text>`;
   };
 
   /** 渲染连线：横向或纵向的三阶贝塞尔 */
@@ -167,13 +168,13 @@ export function buildCanvasSvg(ctx: FreeLayoutPluginContext): string {
           const textWidth = text.length * 7 + 12;
           return `
       <rect x="${labelX - textWidth / 2}" y="${
-            labelY - 9
-          }" width="${textWidth}" height="18" rx="4" fill="${preset.cardBg}" stroke="${
-            preset.cardBorder
-          }" stroke-width="1"/>
+        labelY - 9
+      }" width="${textWidth}" height="18" rx="4" fill="${preset.cardBg}" stroke="${
+        preset.cardBorder
+      }" stroke-width="1"/>
       <text x="${labelX}" y="${labelY + 3}" text-anchor="middle" font-size="11" fill="${
-            preset.cardTitle
-          }" font-family="PingFang SC, Microsoft YaHei, sans-serif">${text}</text>`;
+        preset.cardTitle
+      }" font-family="PingFang SC, Microsoft YaHei, sans-serif">${text}</text>`;
         })()
       : '';
 

@@ -12,8 +12,7 @@ import type { CanvasDocumentJSON, CanvasEdgeJSON, CanvasNodeJSON } from './docum
 const VALID_NODE_TYPES = new Set<string>(Object.values(CanvasNodeType));
 
 export type CanvasValidateResult =
-  | { ok: true; document: CanvasDocumentJSON }
-  | { ok: false; message: string };
+  { ok: true; document: CanvasDocumentJSON } | { ok: false; message: string };
 
 /**
  * 校验外部导入 / 缓存 / Skill 产出的画布数据
