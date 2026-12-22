@@ -6,6 +6,7 @@
  */
 
 import { CANVAS_SCHEMA_VERSION, CanvasFileJSON, CanvasNodeType } from './types';
+import { msg } from './messages';
 import type { CanvasDocumentJSON, CanvasEdgeJSON, CanvasNodeJSON } from './document';
 
 /** 受支持的节点类型集合 */
@@ -23,36 +24,42 @@ export type CanvasValidateResult =
  */
 export function validateCanvasFile(input: unknown): CanvasValidateResult {
   if (!input || typeof input !== 'object') {
-    return { ok: false, message: '数据不是合法的 JSON 对象' };
+    return { ok: false, message: msg('数据不是合法的 JSON 对象') };
   }
   const raw = input as Partial<CanvasFileJSON> & { nodes?: unknown; edges?: unknown };
   if (raw.schemaVersion !== undefined) {
     if (typeof raw.schemaVersion !== 'string') {
-      return { ok: false, message: 'schemaVersion 必须是字符串' };
+      return { ok: false, message: msg('schemaVersion 必须是字符串') };
     }
     if (!raw.schemaVersion.startsWith('1.')) {
       return {
         ok: false,
-        message: `schemaVersion ${raw.schemaVersion} 与当前应用（${CANVAS_SCHEMA_VERSION}）不兼容`,
+        message: msg('schemaVersion {version} 与当前应用（{current}）不兼容', {
+          version: raw.schemaVersion,
+          current: CANVAS_SCHEMA_VERSION,
+        }),
       };
     }
   }
   if (!Array.isArray(raw.nodes)) {
-    return { ok: false, message: '缺少 nodes 数组' };
+    return { ok: false, message: msg('缺少 nodes 数组') };
   }
   if (raw.edges !== undefined && !Array.isArray(raw.edges)) {
-    return { ok: false, message: 'edges 必须是数组' };
+    return { ok: false, message: msg('edges 必须是数组') };
   }
   const nodes = raw.nodes as CanvasNodeJSON[];
   for (let index = 0; index < nodes.length; index += 1) {
     const node = nodes[index];
     if (!node || typeof node !== 'object' || !node.id || !node.type) {
-      return { ok: false, message: `第 ${index + 1} 个节点缺少 id 或 type` };
+      return { ok: false, message: msg('第 {index} 个节点缺少 id 或 type', { index: index + 1 }) };
     }
     if (!VALID_NODE_TYPES.has(String(node.type))) {
       return {
         ok: false,
-        message: `第 ${index + 1} 个节点类型 "${node.type}" 不受支持`,
+        message: msg('第 {index} 个节点类型 "{type}" 不受支持', {
+          index: index + 1,
+          type: node.type,
+        }),
       };
     }
   }

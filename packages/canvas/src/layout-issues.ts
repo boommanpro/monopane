@@ -7,6 +7,7 @@
  */
 
 import { CanvasNodeType } from './types';
+import { msg } from './messages';
 import type { CanvasDocumentJSON, CanvasNodeJSON } from './document';
 import { findAreaById, GRID_COLUMN_WIDTH, GRID_ROW_HEIGHT } from './constants';
 
@@ -21,7 +22,7 @@ export function collectLayoutIssues(document: CanvasDocumentJSON): string[] {
 
   nodes.forEach((node) => {
     if (byId.has(node.id)) {
-      issues.push(`节点 id 重复：${node.id}`);
+      issues.push(msg('节点 id 重复：{id}', { id: node.id }));
       return;
     }
     byId.set(node.id, node);
@@ -32,12 +33,15 @@ export function collectLayoutIssues(document: CanvasDocumentJSON): string[] {
   const groupBySlot = new Map<string, CanvasNodeJSON>();
   const startCountByArea = new Map<string, number>();
 
-  /** 报错时优先显示文档自定义标题，缺失则回退契约默认标题 */
+  /**
+   * 报错时优先显示文档自定义标题，缺失则回退契约默认标题；
+   * 契约默认标题会随界面语言翻译，自定义标题原样返回
+   */
   const regionLabel = (slotId: string): string => {
     const group = groupBySlot.get(slotId);
     const title = group?.data?.title;
     if (typeof title === 'string' && title) return title;
-    return findAreaById(slotId)?.title ?? slotId;
+    return msg(findAreaById(slotId)?.title ?? slotId);
   };
 
   // ---- 区域容器 ----
@@ -49,36 +53,52 @@ export function collectLayoutIssues(document: CanvasDocumentJSON): string[] {
     .forEach((group) => {
       const area = findAreaById(group.id);
       if (!area) {
-        issues.push(`未知区域容器 id「${group.id}」`);
+        issues.push(msg('未知区域容器 id「{id}」', { id: group.id }));
         return;
       }
       if (groupBySlot.has(area.id)) {
-        issues.push(`区域容器重复：${area.id}`);
+        issues.push(msg('区域容器重复：{id}', { id: area.id }));
       }
       groupBySlot.set(area.id, group);
 
       const position = group.meta?.position;
       if (position?.x !== area.origin.x || position?.y !== area.origin.y) {
         issues.push(
-          `区域「${regionLabel(group.id)}」原点应为 {x:${area.origin.x},y:${
-            area.origin.y
-          }}，实际为 ${JSON.stringify(position)}`
+          msg('区域「{region}」原点应为 {x:{x},y:{y}}，实际为 {actual}', {
+            region: regionLabel(group.id),
+            x: area.origin.x,
+            y: area.origin.y,
+            actual: JSON.stringify(position),
+          })
         );
       }
 
       const blockIDs: unknown = group.data?.blockIDs;
       if (!Array.isArray(blockIDs)) {
-        issues.push(`区域「${regionLabel(group.id)}」缺少 data.blockIDs 数组`);
+        issues.push(
+          msg('区域「{region}」缺少 data.blockIDs 数组', { region: regionLabel(group.id) })
+        );
         return;
       }
       blockIDs.forEach((id: string) => {
         if (!byId.has(id)) {
-          issues.push(`区域「${regionLabel(group.id)}」的 blockIDs 引用了不存在的节点：${id}`);
+          issues.push(
+            msg('区域「{region}」的 blockIDs 引用了不存在的节点：{id}', {
+              region: regionLabel(group.id),
+              id,
+            })
+          );
           return;
         }
         const owner = childArea.get(id);
         if (owner) {
-          issues.push(`节点 ${id} 同时属于「${regionLabel(owner)}」与「${regionLabel(group.id)}」`);
+          issues.push(
+            msg('节点 {id} 同时属于「{owner}」与「{region}」', {
+              id,
+              owner: regionLabel(owner),
+              region: regionLabel(group.id),
+            })
+          );
           return;
         }
         childArea.set(id, area.id);
@@ -87,7 +107,11 @@ export function collectLayoutIssues(document: CanvasDocumentJSON): string[] {
       const counted = blockIDs.filter((id: string) => byId.get(id)?.type !== CanvasNodeType.Note);
       if (counted.length > area.limit) {
         issues.push(
-          `区域「${regionLabel(group.id)}」节点数 ${counted.length} 超过上限 ${area.limit}`
+          msg('区域「{region}」节点数 {count} 超过上限 {limit}', {
+            region: regionLabel(group.id),
+            count: counted.length,
+            limit: area.limit,
+          })
         );
       }
     });
@@ -95,7 +119,7 @@ export function collectLayoutIssues(document: CanvasDocumentJSON): string[] {
   // ---- 子节点 ----
   nodes.forEach((node) => {
     if (!VALID_TYPES.has(String(node.type))) {
-      issues.push(`节点 ${node.id} 的 type「${node.type}」不合法`);
+      issues.push(msg('节点 {id} 的 type「{type}」不合法', { id: node.id, type: node.type }));
       return;
     }
     if (node.type === CanvasNodeType.Area) {
@@ -103,54 +127,68 @@ export function collectLayoutIssues(document: CanvasDocumentJSON): string[] {
     }
     const areaId = childArea.get(node.id);
     if (!areaId) {
-      issues.push(`节点 ${node.id} 不在任何区域容器的 blockIDs 中`);
+      issues.push(msg('节点 {id} 不在任何区域容器的 blockIDs 中', { id: node.id }));
       return;
     }
     const area = findAreaById(areaId)!;
 
     const position = node.meta?.position;
     if (!position) {
-      issues.push(`节点 ${node.id} 缺少 meta.position`);
+      issues.push(msg('节点 {id} 缺少 meta.position', { id: node.id }));
       return;
     }
     if (position.x % GRID_COLUMN_WIDTH !== 0 || position.y % GRID_ROW_HEIGHT !== 0) {
       issues.push(
-        `节点 ${node.id} 坐标 {x:${position.x},y:${position.y}} 不符合 x % ${GRID_COLUMN_WIDTH} / y % ${GRID_ROW_HEIGHT} 的网格`
+        msg('节点 {id} 坐标 {x:{x},y:{y}} 不符合 x % {col} / y % {row} 的网格', {
+          id: node.id,
+          x: position.x,
+          y: position.y,
+          col: GRID_COLUMN_WIDTH,
+          row: GRID_ROW_HEIGHT,
+        })
       );
     }
     if (position.x < 0 || position.y < 0) {
-      issues.push(`节点 ${node.id} 坐标为负`);
+      issues.push(msg('节点 {id} 坐标为负', { id: node.id }));
     }
     if (position.x >= area.columns * GRID_COLUMN_WIDTH) {
-      issues.push(`节点 ${node.id} 超出区域「${regionLabel(areaId)}」的 ${area.columns} 列范围`);
+      issues.push(
+        msg('节点 {id} 超出区域「{region}」的 {columns} 列范围', {
+          id: node.id,
+          region: regionLabel(areaId),
+          columns: area.columns,
+        })
+      );
     }
 
     const data = node.data ?? {};
-    const needTitle = (label: string) => {
-      if (!data.title) issues.push(`${label}节点 ${node.id} 缺少 data.title`);
+    const needTitle = (template: string) => {
+      if (!data.title) issues.push(msg(template, { id: node.id }));
     };
     switch (node.type) {
       case CanvasNodeType.DbTable:
-        if (!data.title) issues.push(`表节点 ${node.id} 缺少 data.title`);
+        needTitle('表节点 {id} 缺少 data.title');
         if (!Array.isArray(data.fields) || data.fields.length === 0) {
-          issues.push(`表节点 ${node.id} 的 data.fields 必须是非空数组`);
+          issues.push(msg('表节点 {id} 的 data.fields 必须是非空数组', { id: node.id }));
         }
         break;
       case CanvasNodeType.ArchComponent:
-        if (!data.title) issues.push(`架构节点 ${node.id} 缺少 data.title`);
-        if (!data.category) issues.push(`架构节点 ${node.id} 缺少 data.category`);
+        needTitle('架构节点 {id} 缺少 data.title');
+        if (!data.category) issues.push(msg('架构节点 {id} 缺少 data.category', { id: node.id }));
         break;
       case CanvasNodeType.FlowDecision:
-        if (!data.title) issues.push(`判断节点 ${node.id} 缺少 data.title`);
+        needTitle('判断节点 {id} 缺少 data.title');
         if (data.defaultBranch !== 'yes' && data.defaultBranch !== 'no') {
-          issues.push(`判断节点 ${node.id} 的 defaultBranch 必须是 "yes" 或 "no"`);
+          issues.push(msg('判断节点 {id} 的 defaultBranch 必须是 "yes" 或 "no"', { id: node.id }));
         }
         break;
       case CanvasNodeType.FlowStart: {
-        if (!data.title) issues.push(`流程节点 ${node.id} 缺少 data.title`);
+        needTitle('流程节点 {id} 缺少 data.title');
         const next = (startCountByArea.get(areaId) ?? 0) + 1;
         startCountByArea.set(areaId, next);
-        if (next > 1) issues.push(`区域「${regionLabel(areaId)}」放了多个 flow-start`);
+        if (next > 1) {
+          issues.push(msg('区域「{region}」放了多个 flow-start', { region: regionLabel(areaId) }));
+        }
         break;
       }
       case CanvasNodeType.FlowEnd:
@@ -161,11 +199,11 @@ export function collectLayoutIssues(document: CanvasDocumentJSON): string[] {
       case CanvasNodeType.DfSource:
       case CanvasNodeType.DfTransform:
       case CanvasNodeType.DfStore:
-        needTitle('节点');
+        needTitle('节点 {id} 缺少 data.title');
         break;
       case CanvasNodeType.Note:
         if (typeof data.note !== 'string' || !data.note.trim()) {
-          issues.push(`便签节点 ${node.id} 的 data.note 应是非空字符串`);
+          issues.push(msg('便签节点 {id} 的 data.note 应是非空字符串', { id: node.id }));
         }
         break;
       default:
@@ -177,36 +215,51 @@ export function collectLayoutIssues(document: CanvasDocumentJSON): string[] {
   edges.forEach((edge, index) => {
     const source = byId.get(edge.sourceNodeID);
     const target = byId.get(edge.targetNodeID);
-    if (!source) issues.push(`edges[${index}] 的 sourceNodeID 不存在：${edge.sourceNodeID}`);
-    if (!target) issues.push(`edges[${index}] 的 targetNodeID 不存在：${edge.targetNodeID}`);
+    if (!source) {
+      issues.push(
+        msg('edges[{index}] 的 sourceNodeID 不存在：{id}', { index, id: edge.sourceNodeID })
+      );
+    }
+    if (!target) {
+      issues.push(
+        msg('edges[{index}] 的 targetNodeID 不存在：{id}', { index, id: edge.targetNodeID })
+      );
+    }
     if (!source || !target) return;
 
-    if (source.id === target.id) issues.push(`连线自环：${source.id}`);
+    if (source.id === target.id) issues.push(msg('连线自环：{id}', { id: source.id }));
     if (source.type === CanvasNodeType.Area || target.type === CanvasNodeType.Area) {
-      issues.push(`连线不能连接区域容器：${sourceNodeLabel(source, target)}`);
+      issues.push(
+        msg('连线不能连接区域容器：{source} → {target}', { source: source.id, target: target.id })
+      );
     }
 
     const from = childArea.get(source.id);
     const to = childArea.get(target.id);
     if (from && to && from !== to) {
-      issues.push(`跨区域连线：${source.id}(${from}) → ${target.id}(${to})`);
+      issues.push(
+        msg('跨区域连线：{source}({from}) → {target}({to})', {
+          source: source.id,
+          from,
+          target: target.id,
+          to,
+        })
+      );
     }
 
     const kind = edge.data?.kind;
     if (kind === 'db-relation' && !edge.data?.relation) {
-      issues.push(`表关联 ${source.id} → ${target.id} 缺少 relation`);
+      issues.push(
+        msg('表关联 {source} → {target} 缺少 relation', { source: source.id, target: target.id })
+      );
     }
     if (kind === 'flow' && source.type === CanvasNodeType.FlowDecision) {
       const port = edge.sourcePortID;
       if (port !== 'yes' && port !== 'no') {
-        issues.push(`判断节点 ${source.id} 的出边缺少 sourcePortID（yes / no）`);
+        issues.push(msg('判断节点 {id} 的出边缺少 sourcePortID（yes / no）', { id: source.id }));
       }
     }
   });
 
   return issues;
-}
-
-function sourceNodeLabel(source: CanvasNodeJSON, target: CanvasNodeJSON): string {
-  return `${source.id} → ${target.id}`;
 }
