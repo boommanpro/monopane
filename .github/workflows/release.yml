@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 版本 PR 与发版串行执行，避免并发写 tag / Release
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  version:
+    name: Version packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      has_changesets: ${{ steps.changesets.outputs.hasChangesets }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 还有未消费的 changeset 时，创建 / 更新「Version Packages」PR；
+      # 合并该 PR 后的 push 会进入下面的 release job。
+      # 两个包均为 private、不发布到 npm，因此这里不配置 publish。
+      - name: Create version pull request
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: pnpm changeset version
+          title: 'chore: version packages'
+          commit: 'chore: version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release:
+    name: GitHub Release
+    needs: version
+    # 存在未消费的 changeset 时不发版（等待 Version PR 合并）
+    if: needs.version.outputs.has_changesets == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # 需要完整历史与 tag，用来判断当前版本是否已经发布过
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 构建出 packages/app/public/viewer-template.html：
+      # 它作为 Release 资产发布，供 monopane-build Skill 在仓库外构建离线 HTML 时下载
+      - name: Build
+        run: pnpm build
+
+      - name: Create GitHub Release
+        run: node scripts/release.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
