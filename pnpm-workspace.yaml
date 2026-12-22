@@ -9,3 +9,8 @@ allowBuilds:
   esbuild: true
   core-js: false
   unrs-resolver: false
+
+# vitest 把 jsdom 声明为可选 peer，pnpm 会给用不到它的 canvas 包（node 环境）也解析一份最新版。
+# jsdom 30+ 要求 Node >= 22.22，高于仓库要求的 Node >= 22.13，统一固定到 29.x
+overrides:
+  jsdom: ^29.1.1

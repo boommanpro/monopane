@@ -226,6 +226,8 @@ macOS 下把 `Ctrl` 换成 `⌘`。应用内按 `?` 可随时查看阅读与编�
 
 ## 本地开发
 
+需要 Node.js >= 22.13（只使用 Skill 的话 Node >= 20 就够）。
+
 ```bash
 git clone https://github.com/boommanpro/monopane.git
 cd monopane

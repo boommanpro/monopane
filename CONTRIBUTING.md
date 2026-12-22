@@ -6,7 +6,7 @@
 
 | 依赖    | 版本要求                                     | 说明                                  |
 | ------- | -------------------------------------------- | ------------------------------------- |
-| Node.js | >= 20（CI 在 20 与 22 上各跑一遍）           | 根 `package.json` 的 `engines` 已声明 |
+| Node.js | >= 22.13（CI 在 22 与 24 上各跑一遍）        | 根 `package.json` 的 `engines` 已声明 |
 | pnpm    | 由根 `package.json` 的 `packageManager` 锁定 | 建议通过 `corepack enable` 启用       |
 
 ```bash

@@ -4,7 +4,7 @@
 
 ## 环境要求
 
-- Node.js >= 20（CI 在 20 与 22 上各跑一遍）
+- Node.js >= 22.13（锁定的 pnpm 11 的要求；CI 在 22 与 24 上各跑一遍）。只使用 monopane-build Skill 时不涉及 pnpm，Node >= 20 即可
 - pnpm（版本由根 `package.json` 的 `packageManager` 锁定，建议 `corepack enable`）
 
 ## 安装与启动

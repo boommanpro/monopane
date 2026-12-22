@@ -226,6 +226,8 @@ Issues and PRs are welcome. Please read the [contributing guide](./CONTRIBUTING.
 
 ## Run it locally
 
+Node.js >= 22.13 is required (Node >= 20 is enough if you only use the skill).
+
 ```bash
 git clone https://github.com/boommanpro/monopane.git
 cd monopane

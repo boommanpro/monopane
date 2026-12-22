@@ -29,7 +29,7 @@
   ],
   "packageManager": "pnpm@11.24.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "pnpm --filter @monopane/canvas build && pnpm --filter @monopane/app dev",
