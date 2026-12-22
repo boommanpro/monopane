@@ -10,6 +10,7 @@ import { Field } from '@flowgram.ai/free-layout-editor';
 import { CardSection, Muted, TypeBadge } from '../shared/styles';
 import { createNodeFormMeta } from '../shared';
 import { FlowNodeRegistry } from '../../typings';
+import { t } from '../../i18n';
 import { TextField } from '../../form-components/field-inputs';
 import { DF_SOURCE_ICON, DF_STORE_ICON, DF_TRANSFORM_ICON } from '../../assets/node-icons';
 
@@ -28,8 +29,13 @@ const DfCard = ({ accent, badge }: { accent: string; badge: string }) => (
 
 const DfSidebar = ({ titleLabel }: { titleLabel: string }) => (
   <CardSection>
-    <TextField name="title" label={titleLabel} required placeholder={`输入${titleLabel}`} />
-    <TextField name="comment" label="说明" placeholder="补充说明 / 口径描述" />
+    <TextField
+      name="title"
+      label={titleLabel}
+      required
+      placeholder={t('输入{label}', { label: titleLabel })}
+    />
+    <TextField name="comment" label={t('说明')} placeholder={t('补充说明 / 口径描述')} />
   </CardSection>
 );
 
@@ -68,33 +74,33 @@ function createDfRegistry(options: {
 
 export const DfSourceNodeRegistry = createDfRegistry({
   type: CanvasNodeType.DfSource,
-  label: '数据源',
-  description: '数据流的源头：业务系统 / 事件流 / 上游库表',
+  label: t('数据源'),
+  description: t('数据流的源头：业务系统 / 事件流 / 上游库表'),
   icon: DF_SOURCE_ICON,
   accent: DF_SOURCE_ACCENT,
-  badge: '数据源',
-  defaultTitle: '数据源',
-  titleLabel: '数据源名',
+  badge: t('数据源'),
+  defaultTitle: t('数据源'),
+  titleLabel: t('数据源名'),
 });
 
 export const DfTransformNodeRegistry = createDfRegistry({
   type: CanvasNodeType.DfTransform,
-  label: '数据转换',
-  description: '清洗 / 聚合 / 加工等数据处理步骤',
+  label: t('数据转换'),
+  description: t('清洗 / 聚合 / 加工等数据处理步骤'),
   icon: DF_TRANSFORM_ICON,
   accent: DF_TRANSFORM_ACCENT,
-  badge: '数据转换',
-  defaultTitle: '数据转换',
-  titleLabel: '转换步骤名',
+  badge: t('数据转换'),
+  defaultTitle: t('数据转换'),
+  titleLabel: t('转换步骤名'),
 });
 
 export const DfStoreNodeRegistry = createDfRegistry({
   type: CanvasNodeType.DfStore,
-  label: '数据存储',
-  description: '数据落库目标：数据仓库 / 数仓表 / 报表库',
+  label: t('数据存储'),
+  description: t('数据落库目标：数据仓库 / 数仓表 / 报表库'),
   icon: DF_STORE_ICON,
   accent: DF_STORE_ACCENT,
-  badge: '数据存储',
-  defaultTitle: '数据存储',
-  titleLabel: '存储名',
+  badge: t('数据存储'),
+  defaultTitle: t('数据存储'),
+  titleLabel: t('存储名'),
 });

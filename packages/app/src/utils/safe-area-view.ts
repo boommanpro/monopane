@@ -51,9 +51,12 @@ export const EDITOR_SAFE_AREA_INSETS: SafeAreaInsets = {
   left: 16,
 };
 
-/** viewer 的安全区：顶部标题栏 48px（含余量 64px），底部工具条约 72px */
+/**
+ * viewer 的安全区：画布从 48px 的标题栏下方开始（安全区相对画布客户区计算，标题栏不在其内），
+ * 顶部只留一点边距；底部图例与工具条约 72px
+ */
 export const VIEWER_SAFE_AREA_INSETS: SafeAreaInsets = {
-  top: 64,
+  top: 24,
   right: 16,
   bottom: 72,
   left: 16,

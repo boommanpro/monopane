@@ -11,6 +11,7 @@ import {
 } from '@flowgram.ai/free-layout-editor';
 
 import { FlowNodeRegistry } from '../../typings';
+import { t } from '../../i18n';
 import { AREA_ICON } from '../../assets/node-icons';
 
 let index = 0;
@@ -25,8 +26,8 @@ export const GroupNodeRegistry: FlowNodeRegistry = {
   type: FlowNodeBaseType.GROUP,
   info: {
     icon: AREA_ICON,
-    label: '区域容器',
-    description: '用于承载一个区域（如数据库结构、项目架构）的分组容器，可拖拽移动',
+    label: t('区域容器'),
+    description: t('用于承载一个区域（如数据库结构、项目架构）的分组容器，可拖拽移动'),
   },
   meta: {
     renderKey: FlowNodeBaseType.GROUP,
@@ -62,7 +63,7 @@ export const GroupNodeRegistry: FlowNodeRegistry = {
       },
       data: {
         color: 'Blue',
-        title: `区域_${++index}`,
+        title: t('区域_{index}', { index: ++index }),
       },
     };
   },

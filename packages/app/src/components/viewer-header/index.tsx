@@ -1,16 +1,17 @@
 /**
  * 只读预览（viewer）顶部标题栏：
- * 左侧状态点 + 画布标题 + 规模元信息，中间区域 Tab，右侧主题切换
+ * 左侧状态点 + 画布标题 + 规模元信息，中间区域 Tab，右侧主题与语言切换
  *
  * 对齐 archify 的顶部 chrome：接收方打开单体 HTML 即可看到
  * 图的标题、规模与主题入口，而不是一张裸画布
  */
 
 import styled from 'styled-components';
-import { IconMoon, IconSun } from '@douyinfe/semi-icons';
+import { IconLanguage, IconMoon, IconSun } from '@douyinfe/semi-icons';
 
 import { useTheme } from '../../theme/use-theme';
 import { themeStore } from '../../theme';
+import { LOCALE_OPTIONS, getLocale, setLocale, t } from '../../i18n';
 
 const HeaderBar = styled.header`
   display: flex;
@@ -58,6 +59,8 @@ const Title = styled.h1`
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--mp-card-title);
+  /* 标题过长时省略号截断，把空间让给中间的区域 Tab */
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -83,7 +86,7 @@ const HeaderRight = styled.div`
   flex-shrink: 0;
 `;
 
-const ThemeButton = styled.button`
+const HeaderButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -113,11 +116,11 @@ export interface ViewerHeaderProps {
 }
 
 const THEME_LABEL: Record<string, string> = {
-  'follow-system': '主题 · 跟随系统',
-  light: '主题 · 浅色',
-  dark: '主题 · 深色',
-  ocean: '主题 · 深海蓝',
-  forest: '主题 · 墨绿',
+  'follow-system': t('主题 · 跟随系统'),
+  light: t('主题 · 浅色'),
+  dark: t('主题 · 深色'),
+  ocean: t('主题 · 深海蓝'),
+  forest: t('主题 · 墨绿'),
 };
 
 export const ViewerHeader = ({ title, meta, center }: ViewerHeaderProps) => {
@@ -132,10 +135,21 @@ export const ViewerHeader = ({ title, meta, center }: ViewerHeaderProps) => {
       </Brand>
       <HeaderCenter>{center}</HeaderCenter>
       <HeaderRight>
-        <ThemeButton type="button" onClick={() => themeStore.cycle()}>
+        <HeaderButton type="button" onClick={() => themeStore.cycle()}>
           {isDark ? <IconMoon size="small" /> : <IconSun size="small" />}
-          {THEME_LABEL[presetId] ?? '主题'}
-        </ThemeButton>
+          {THEME_LABEL[presetId] ?? t('主题')}
+        </HeaderButton>
+        {/* 只有两种语言：点击直接切到另一种；显示的是当前语言自己的写法 */}
+        <HeaderButton
+          type="button"
+          title={t('切换语言')}
+          aria-label={t('切换语言')}
+          onClick={() => setLocale(getLocale() === 'en-US' ? 'zh-CN' : 'en-US')}
+        >
+          <IconLanguage size="small" />
+          {LOCALE_OPTIONS.find((option) => option.id === getLocale())?.label ??
+            LOCALE_OPTIONS[0].label}
+        </HeaderButton>
       </HeaderRight>
     </HeaderBar>
   );

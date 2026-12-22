@@ -8,6 +8,7 @@ import type { FlowDocumentJSON } from '../typings';
 import { themeStore } from '../theme';
 import { rasterizeCanvas } from './raster';
 import { downloadBlob, timestampedFilename } from './download';
+import { getLocale, t } from '../i18n';
 
 const CARD_WIDTH = 1280;
 const CARD_HEIGHT = 720;
@@ -17,7 +18,7 @@ function loadImage(blob: Blob): Promise<HTMLImageElement> {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('缩略图渲染失败'));
+    img.onerror = () => reject(new Error(t('缩略图渲染失败')));
     img.src = url;
   }).finally(() => URL.revokeObjectURL(url));
 }
@@ -29,7 +30,7 @@ export async function exportShareCard(
 ): Promise<void> {
   const thumbnail = await rasterizeCanvas(ctx, 1);
   const card = await composeShareCard(thumbnail, canvasDocument);
-  downloadBlob(card, timestampedFilename('项目文档画布分享卡片', 'png'));
+  downloadBlob(card, timestampedFilename(t('项目文档画布分享卡片'), 'png'));
 }
 
 export async function composeShareCard(
@@ -44,7 +45,7 @@ export async function composeShareCard(
   canvas.height = CARD_HEIGHT;
   const g = canvas.getContext('2d');
   if (!g) {
-    throw new Error('无法创建画布上下文');
+    throw new Error(t('无法创建画布上下文'));
   }
 
   // 背景
@@ -53,14 +54,17 @@ export async function composeShareCard(
 
   // 标题与元信息
   const areaCount = canvasDocument.nodes.filter((node) => node.type === 'group').length;
-  const meta = `${canvasDocument.nodes.length} 节点 · ${
-    canvasDocument.edges.length
-  } 连线 · ${areaCount} 区域 · ${new Date().toLocaleDateString('zh-CN')}`;
+  const meta = t('{nodes} 节点 · {edges} 连线 · {areas} 区域 · {date}', {
+    nodes: canvasDocument.nodes.length,
+    edges: canvasDocument.edges.length,
+    areas: areaCount,
+    date: new Date().toLocaleDateString(getLocale()),
+  });
 
   g.fillStyle = preset.cardTitle;
   g.font = '600 40px "PingFang SC", "Microsoft YaHei", sans-serif';
   g.textBaseline = 'alphabetic';
-  g.fillText('项目文档画布', 60, 84);
+  g.fillText(t('项目文档画布'), 60, 84);
 
   g.fillStyle = `${preset.cardTitle}99`;
   g.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -84,7 +88,7 @@ export async function composeShareCard(
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('分享卡片生成失败'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error(t('分享卡片生成失败')))),
       'image/png'
     );
   });

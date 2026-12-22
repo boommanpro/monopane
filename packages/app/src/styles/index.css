@@ -241,6 +241,13 @@ body {
   position: relative;
 }
 
+/* 顶栏中间区域（flex: 1; min-width: 0）的弹性子项：允许收缩到容器宽度，Tab 栏在其中横向滚动，
+   英文等更长的文案不会压到右侧的主题 / 语言按钮上 */
+.mp-header-tabs {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* viewer 顶栏内的区域 Tab：由绝对定位降级为内联（保持 AreaTabs 自身样式不变） */
 .mp-header-tabs .area-tabs {
   position: static;

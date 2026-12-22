@@ -65,7 +65,8 @@ describe('CanvasSimulationService', () => {
     const service = new CanvasSimulationService();
     const result = service.start(document as never);
     expect(result.ok).toBe(false);
-    expect(result.message).toContain('流程起点');
+    // 中英文提示里都带 flow-start，断言不依赖测试环境的界面语言
+    expect(result.message).toContain('flow-start');
     vi.advanceTimersByTime(5000);
     expect(forceUpdate).not.toHaveBeenCalled();
     expect(service.isRunning()).toBe(false);

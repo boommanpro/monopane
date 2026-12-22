@@ -29,6 +29,7 @@ import type {
   WorkflowClipboardData,
 } from '../type';
 import { FlowCommandId, WorkflowClipboardDataID } from '../constants';
+import { t } from '../../i18n';
 
 export class CopyShortcut implements ShortcutsHandler {
   public commandId = FlowCommandId.COPY;
@@ -257,13 +258,13 @@ export class CopyShortcut implements ShortcutsHandler {
       )
     ) {
       Toast.warning({
-        content: '流程起点 / 终点节点不可复制，其余节点已复制到剪贴板',
+        content: t('流程起点 / 终点节点不可复制，其余节点已复制到剪贴板'),
         showClose: false,
       });
       return;
     }
     Toast.success({
-      content: '节点已复制到剪贴板',
+      content: t('节点已复制到剪贴板'),
       showClose: false,
     });
     return;

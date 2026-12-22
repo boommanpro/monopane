@@ -17,6 +17,7 @@ import { canvasReadyStore } from '../../services/canvas-ready-store';
 import { legendKeyOf, resolveNodeAccent } from '../../nodes/shared/accent';
 import { ARCH_CATEGORIES } from '../../nodes/arch-component';
 import { nodeRegistries } from '../../nodes';
+import { t } from '../../i18n';
 
 interface LegendItem {
   key: string;
@@ -123,7 +124,7 @@ export const CanvasLegend = () => {
           key,
           key.startsWith('arch-')
             ? (ARCH_CATEGORIES[key.slice('arch-'.length) as keyof typeof ARCH_CATEGORIES]?.label ??
-                '其他')
+                t('其他'))
             : typeLabelOf(key)
         );
         colorByKey.set(key, resolveNodeAccent(node));
@@ -156,7 +157,7 @@ export const CanvasLegend = () => {
 
   return (
     <LegendWrap className="canvas-legend" ref={wrapRef}>
-      <LegendTitle>图例</LegendTitle>
+      <LegendTitle>{t('图例')}</LegendTitle>
       {items.map((item) => (
         <LegendItemBtn
           key={item.key}

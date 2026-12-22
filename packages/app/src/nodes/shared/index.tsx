@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { FormMeta, ValidateTrigger, useCurrentEntity } from '@flowgram.ai/free-layout-editor';
 
 import { useSimNodeStatus } from '../../simulation';
+import { t } from '../../i18n';
 import { useIsSidebar } from '../../hooks';
 import { FormContent, FormHeader } from '../../form-components';
 import { SimBanner, SimDot } from './styles';
@@ -23,7 +24,7 @@ export function SimStatusBanner(): JSX.Element | null {
   return (
     <SimBanner $status={status}>
       <SimDot $status={status} />
-      {status === 'running' ? '运行中' : '已完成'}
+      {status === 'running' ? t('运行中') : t('已完成')}
     </SimBanner>
   );
 }
@@ -48,7 +49,7 @@ export function createNodeFormMeta(card: () => ReactNode, sidebar: () => ReactNo
     render,
     validateTrigger: ValidateTrigger.onChange,
     validate: {
-      title: ({ value }: { value?: string }) => (value ? undefined : '标题不能为空'),
+      title: ({ value }: { value?: string }) => (value ? undefined : t('标题不能为空')),
     },
   };
 }

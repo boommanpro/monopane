@@ -5,6 +5,7 @@
 
 import { Tooltip, IconButton } from '@douyinfe/semi-ui';
 
+import { t } from '../../i18n';
 import { UIIconMinimap } from './styles';
 
 export const MinimapSwitch = (props: {
@@ -18,7 +19,7 @@ export const MinimapSwitch = (props: {
       <IconButton
         type="tertiary"
         theme="borderless"
-        aria-label="小地图"
+        aria-label={t('小地图')}
         aria-pressed={minimapVisible}
         icon={<UIIconMinimap visible={minimapVisible} />}
         onClick={() => setMinimapVisible(!minimapVisible)}

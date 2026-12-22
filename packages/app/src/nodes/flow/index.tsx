@@ -11,6 +11,7 @@ import { Field } from '@flowgram.ai/free-layout-editor';
 import { CardSection, Muted, TypeBadge } from '../shared/styles';
 import { createNodeFormMeta } from '../shared';
 import { FlowNodeRegistry } from '../../typings';
+import { t } from '../../i18n';
 import {
   FLOW_DECISION_ICON,
   FLOW_DELAY_ICON,
@@ -28,8 +29,8 @@ export const FlowStartNodeRegistry: FlowNodeRegistry = {
   info: {
     icon: FLOW_START_ICON,
     accent: '#12a150',
-    label: '流程起点',
-    description: '流程的起点，模拟执行从这里出发；只有输出端口',
+    label: t('流程起点'),
+    description: t('流程的起点，模拟执行从这里出发；只有输出端口'),
   },
   meta: {
     defaultPorts: [{ type: 'output' }],
@@ -47,7 +48,7 @@ export const FlowStartNodeRegistry: FlowNodeRegistry = {
       id: `flow_start_${nanoid(5)}`,
       type: CanvasNodeType.FlowStart,
       data: {
-        title: '流程起点',
+        title: t('流程起点'),
         description: '',
       },
     };
@@ -59,8 +60,8 @@ export const FlowEndNodeRegistry: FlowNodeRegistry = {
   info: {
     icon: FLOW_END_ICON,
     accent: '#12a150',
-    label: '流程终点',
-    description: '流程的结束节点；只有输入端口',
+    label: t('流程终点'),
+    description: t('流程的结束节点；只有输入端口'),
   },
   meta: {
     defaultPorts: [{ type: 'input' }],
@@ -78,7 +79,7 @@ export const FlowEndNodeRegistry: FlowNodeRegistry = {
       id: `flow_end_${nanoid(5)}`,
       type: CanvasNodeType.FlowEnd,
       data: {
-        title: '流程终点',
+        title: t('流程终点'),
         description: '',
       },
     };
@@ -90,8 +91,8 @@ export const FlowStepNodeRegistry: FlowNodeRegistry = {
   info: {
     icon: FLOW_STEP_ICON,
     accent: '#12a150',
-    label: '流程步骤',
-    description: '流程中的一个处理步骤：标题 + 说明',
+    label: t('流程步骤'),
+    description: t('流程中的一个处理步骤：标题 + 说明'),
   },
   meta: {
     defaultPorts: [{ type: 'input' }, { type: 'output' }],
@@ -109,7 +110,7 @@ export const FlowStepNodeRegistry: FlowNodeRegistry = {
       id: `flow_step_${nanoid(5)}`,
       type: CanvasNodeType.FlowStep,
       data: {
-        title: '流程步骤',
+        title: t('流程步骤'),
         description: '',
       },
     };
@@ -121,8 +122,8 @@ export const FlowDecisionNodeRegistry: FlowNodeRegistry = {
   info: {
     icon: FLOW_DECISION_ICON,
     accent: '#e08c00',
-    label: '判断分支',
-    description: '条件判断节点，右侧有「是 / 否」两个输出端口，可配置模拟执行的默认分支',
+    label: t('判断分支'),
+    description: t('条件判断节点，右侧有「是 / 否」两个输出端口，可配置模拟执行的默认分支'),
   },
   meta: {
     defaultPorts: [
@@ -144,7 +145,7 @@ export const FlowDecisionNodeRegistry: FlowNodeRegistry = {
       id: `flow_decision_${nanoid(5)}`,
       type: CanvasNodeType.FlowDecision,
       data: {
-        title: '判断条件？',
+        title: t('判断条件？'),
         description: '',
         defaultBranch: 'yes',
       },
@@ -206,40 +207,40 @@ export function createFlowTypeRegistry(options: FlowTypeOptions): FlowNodeRegist
 
 export const FlowSubprocessNodeRegistry = createFlowTypeRegistry({
   type: CanvasNodeType.FlowSubprocess,
-  label: '子流程',
-  description: '把一段内聚逻辑封装成子流程：标题 + 说明',
+  label: t('子流程'),
+  description: t('把一段内聚逻辑封装成子流程：标题 + 说明'),
   icon: FLOW_SUBPROCESS_ICON,
   accent: '#0d9488',
-  badge: '子流程',
-  defaultTitle: '子流程',
+  badge: t('子流程'),
+  defaultTitle: t('子流程'),
 });
 
 export const FlowParallelNodeRegistry = createFlowTypeRegistry({
   type: CanvasNodeType.FlowParallel,
-  label: '并行网关',
-  description: '多个分支并行执行，模拟运行时全部出边都会走到',
+  label: t('并行网关'),
+  description: t('多个分支并行执行，模拟运行时全部出边都会走到'),
   icon: FLOW_PARALLEL_ICON,
   accent: '#2563eb',
-  badge: '并行网关',
-  defaultTitle: '并行网关',
+  badge: t('并行网关'),
+  defaultTitle: t('并行网关'),
 });
 
 export const FlowDelayNodeRegistry = createFlowTypeRegistry({
   type: CanvasNodeType.FlowDelay,
-  label: '延时等待',
-  description: '等待外部回调或定时触发后再继续：标题 + 说明',
+  label: t('延时等待'),
+  description: t('等待外部回调或定时触发后再继续：标题 + 说明'),
   icon: FLOW_DELAY_ICON,
   accent: '#ea580c',
-  badge: '延时等待',
-  defaultTitle: '延时等待',
+  badge: t('延时等待'),
+  defaultTitle: t('延时等待'),
 });
 
 export const FlowNotifyNodeRegistry = createFlowTypeRegistry({
   type: CanvasNodeType.FlowNotify,
-  label: '通知 / 事件',
-  description: '发送通知或领域事件：标题 + 说明',
+  label: t('通知 / 事件'),
+  description: t('发送通知或领域事件：标题 + 说明'),
   icon: FLOW_NOTIFY_ICON,
   accent: '#d94848',
-  badge: '通知 / 事件',
-  defaultTitle: '发送通知',
+  badge: t('通知 / 事件'),
+  defaultTitle: t('发送通知'),
 });

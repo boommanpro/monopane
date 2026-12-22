@@ -4,6 +4,7 @@
  *   - 导入画布 JSON
  *   - 导出（JSON / PNG / 分享卡片 / SVG / 离线 HTML）
  *   - 主题切换
+ *   - 语言切换（简体中文 / English）
  *   - 更多（探索高亮 / 恢复示例 / 清空画布 / 演示 / 结构校验 / 文档对比）
  */
 
@@ -16,6 +17,7 @@ import { FlowDownloadFormat, FlowDownloadService } from '@flowgram.ai/export-plu
 import { Divider, Dropdown, IconButton, Toast, Tooltip } from '@douyinfe/semi-ui';
 import {
   IconImport,
+  IconLanguage,
   IconMore,
   IconMoon,
   IconRedo,
@@ -41,10 +43,12 @@ import { clearCanvasDocument, getDefaultCanvasDocument } from '../data/storage';
 import { CompareModal, StructureCheckModal } from '../components/canvas-audit';
 import { areaViewStore } from '../area-view';
 import { HiddenFileInput, ToolbarBar, ToolbarToggle, ToolbarWrap } from './styles';
+import { LOCALE_OPTIONS, getLocale, setLocale } from '../i18n';
+import { t } from '../i18n';
 
 /** 主题菜单项：跟随系统置顶，其余按预设定义顺序 */
 const THEME_MENU: { id: string; label: string }[] = [
-  { id: 'follow-system', label: '跟随系统' },
+  { id: 'follow-system', label: t('跟随系统') },
   ...THEME_PRESETS.map((preset) => ({ id: preset.id, label: preset.label })),
 ];
 
@@ -53,6 +57,7 @@ export const ToolbarSecondary = () => {
   const playground = usePlayground();
   const downloadService = useService(FlowDownloadService);
   const { presetId, preset } = useTheme();
+  const locale = getLocale();
   const exploreSnapshot = useExploreSnapshot();
   const selectedNodes = useSelectedNodes();
   const selectedNode = selectedNodes[0];
@@ -65,6 +70,7 @@ export const ToolbarSecondary = () => {
   const [exportVisible, setExportVisible] = useState(false);
   const [moreVisible, setMoreVisible] = useState(false);
   const [themeVisible, setThemeVisible] = useState(false);
+  const [localeVisible, setLocaleVisible] = useState(false);
   const [structureVisible, setStructureVisible] = useState(false);
   const [compareVisible, setCompareVisible] = useState(false);
   // 弹窗内展示的完整文档：在打开时（事件回调里）计算一次并缓存，
@@ -77,8 +83,8 @@ export const ToolbarSecondary = () => {
   // 有下拉菜单打开时不自动收起，避免打断菜单操作
   const menuOpenRef = useRef(false);
   useEffect(() => {
-    menuOpenRef.current = exportVisible || moreVisible || themeVisible;
-  }, [exportVisible, moreVisible, themeVisible]);
+    menuOpenRef.current = exportVisible || moreVisible || themeVisible || localeVisible;
+  }, [exportVisible, moreVisible, themeVisible, localeVisible]);
 
   // 点击工具栏外部时收起（有下拉菜单打开时除外）
   useEffect(() => {
@@ -141,12 +147,12 @@ export const ToolbarSecondary = () => {
     try {
       const result = validateCanvasFile(JSON.parse(await file.text()));
       if (!result.ok) {
-        Toast.error({ content: `导入失败：${result.message}` });
+        Toast.error({ content: t('导入失败：{message}', { message: result.message }) });
         return;
       }
-      applyDocument(result.document, `已导入 ${file.name}`);
+      applyDocument(result.document, t('已导入 {name}', { name: file.name }));
     } catch {
-      Toast.error({ content: '导入失败：文件不是合法的 JSON' });
+      Toast.error({ content: t('导入失败：文件不是合法的 JSON') });
     }
   };
 
@@ -156,51 +162,51 @@ export const ToolbarSecondary = () => {
 
   const handleExportJson = () => {
     exportCanvasJson(mergeFull());
-    Toast.success({ content: '已导出画布 JSON' });
+    Toast.success({ content: t('已导出画布 JSON') });
   };
 
   const handleExportPng = async () => {
     try {
       await exportCanvasImage(downloadService, FlowDownloadFormat.PNG);
-      Toast.success({ content: '已导出画布 PNG' });
+      Toast.success({ content: t('已导出画布 PNG') });
     } catch {
-      Toast.error({ content: '导出 PNG 失败，请重试' });
+      Toast.error({ content: t('导出 PNG 失败，请重试') });
     }
   };
 
   const handleExportHtml = async () => {
     try {
       await exportCanvasHtml(mergeFull());
-      Toast.success({ content: '已导出离线 HTML，双击即可查看' });
+      Toast.success({ content: t('已导出离线 HTML，双击即可查看') });
     } catch (error) {
       Toast.error({
-        content: error instanceof Error ? error.message : '导出离线 HTML 失败',
+        content: error instanceof Error ? error.message : t('导出离线 HTML 失败'),
       });
     }
   };
 
   const handleExportSvg = () => {
     exportCanvasSvg(ctx);
-    Toast.success({ content: '已导出画布 SVG 矢量图' });
+    Toast.success({ content: t('已导出画布 SVG 矢量图') });
   };
 
   /** 导出指定倍率的矢量渲染 PNG（与 SVG 视觉一致） */
   const handleExportPngScale = async (scale: number) => {
     try {
       await exportCanvasPng(ctx, scale);
-      Toast.success({ content: `已导出画布 PNG（${scale}x）` });
+      Toast.success({ content: t('已导出画布 PNG（{scale}x）', { scale }) });
     } catch {
-      Toast.error({ content: '导出 PNG 失败，请重试' });
+      Toast.error({ content: t('导出 PNG 失败，请重试') });
     }
   };
 
   const handleCopyPng = async () => {
     try {
       await copyCanvasPng(ctx, 2);
-      Toast.success({ content: '已复制画布 PNG 到剪贴板' });
+      Toast.success({ content: t('已复制画布 PNG 到剪贴板') });
     } catch (error) {
       Toast.error({
-        content: error instanceof Error ? error.message : '复制 PNG 失败，请重试',
+        content: error instanceof Error ? error.message : t('复制 PNG 失败，请重试'),
       });
     }
   };
@@ -208,10 +214,10 @@ export const ToolbarSecondary = () => {
   const handleExportShareCard = async () => {
     try {
       await exportShareCard(ctx, mergeFull());
-      Toast.success({ content: '已导出分享卡片' });
+      Toast.success({ content: t('已导出分享卡片') });
     } catch (error) {
       Toast.error({
-        content: error instanceof Error ? error.message : '导出分享卡片失败',
+        content: error instanceof Error ? error.message : t('导出分享卡片失败'),
       });
     }
   };
@@ -219,7 +225,7 @@ export const ToolbarSecondary = () => {
   /** 高亮选中节点的上游 / 下游可达 */
   const handleFocusDirection = (direction: 'upstream' | 'downstream') => {
     if (!selectedNode) {
-      Toast.warning({ content: '请先选中一个节点' });
+      Toast.warning({ content: t('请先选中一个节点') });
       return;
     }
     exploreService.focus(ctx, selectedNode.id, direction);
@@ -233,7 +239,7 @@ export const ToolbarSecondary = () => {
     }
     const ok = exploreService.demoStart(ctx);
     if (!ok) {
-      Toast.warning({ content: '当前内容没有流程起点（flow-start），无法演示' });
+      Toast.warning({ content: t('当前内容没有流程起点（flow-start），无法演示') });
     }
   };
 
@@ -245,25 +251,25 @@ export const ToolbarSecondary = () => {
     }
     const ok = exploreService.highlightMainPath(ctx);
     if (!ok) {
-      Toast.warning({ content: '当前内容没有流程起点（flow-start），无法推导主路径' });
+      Toast.warning({ content: t('当前内容没有流程起点（flow-start），无法推导主路径') });
     }
   };
 
   const handleRestoreDefault = () => {
     clearCanvasDocument();
-    applyDocument(getDefaultCanvasDocument(), '已恢复内置示例');
+    applyDocument(getDefaultCanvasDocument(), t('已恢复内置示例'));
   };
 
   const handleClearCanvas = () => {
     clearCanvasDocument();
-    applyDocument({ nodes: [], edges: [] }, '画布已清空');
+    applyDocument({ nodes: [], edges: [] }, t('画布已清空'));
   };
 
   return (
     <ToolbarWrap className="canvas-secondary-tools" ref={wrapRef}>
       {expanded ? (
         <ToolbarBar>
-          <Tooltip content="撤销">
+          <Tooltip content={t('撤销')}>
             <IconButton
               type="tertiary"
               theme="borderless"
@@ -272,7 +278,7 @@ export const ToolbarSecondary = () => {
               onClick={() => ctx.history.undo()}
             />
           </Tooltip>
-          <Tooltip content="重做">
+          <Tooltip content={t('重做')}>
             <IconButton
               type="tertiary"
               theme="borderless"
@@ -284,7 +290,7 @@ export const ToolbarSecondary = () => {
 
           <Divider layout="vertical" style={{ height: '16px' }} margin={3} />
 
-          <Tooltip content="导入画布 JSON">
+          <Tooltip content={t('导入画布 JSON')}>
             <IconButton
               type="tertiary"
               theme="borderless"
@@ -306,7 +312,7 @@ export const ToolbarSecondary = () => {
                     handleExportJson();
                   }}
                 >
-                  导出 JSON（可再次导入编辑）
+                  {t('导出 JSON（可再次导入编辑）')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -314,7 +320,7 @@ export const ToolbarSecondary = () => {
                     void handleExportPng();
                   }}
                 >
-                  导出 PNG 图片（高清截图）
+                  {t('导出 PNG 图片（高清截图）')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -322,7 +328,7 @@ export const ToolbarSecondary = () => {
                     void handleExportPngScale(1);
                   }}
                 >
-                  导出 PNG 1x（矢量渲染）
+                  {t('导出 PNG 1x（矢量渲染）')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -330,7 +336,7 @@ export const ToolbarSecondary = () => {
                     void handleExportPngScale(2);
                   }}
                 >
-                  导出 PNG 2x（矢量渲染）
+                  {t('导出 PNG 2x（矢量渲染）')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -338,7 +344,7 @@ export const ToolbarSecondary = () => {
                     void handleCopyPng();
                   }}
                 >
-                  复制 PNG 到剪贴板
+                  {t('复制 PNG 到剪贴板')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -346,7 +352,7 @@ export const ToolbarSecondary = () => {
                     void handleExportShareCard();
                   }}
                 >
-                  导出分享卡片
+                  {t('导出分享卡片')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -354,7 +360,7 @@ export const ToolbarSecondary = () => {
                     handleExportSvg();
                   }}
                 >
-                  导出 SVG 矢量图
+                  {t('导出 SVG 矢量图')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -362,12 +368,12 @@ export const ToolbarSecondary = () => {
                     void handleExportHtml();
                   }}
                 >
-                  导出离线 HTML（双击可看）
+                  {t('导出离线 HTML（双击可看）')}
                 </Dropdown.Item>
               </Dropdown.Menu>
             }
           >
-            <Tooltip content="导出">
+            <Tooltip content={t('导出')}>
               <IconButton
                 type="tertiary"
                 theme="borderless"
@@ -401,12 +407,48 @@ export const ToolbarSecondary = () => {
               </Dropdown.Menu>
             }
           >
-            <Tooltip content="切换主题">
+            <Tooltip content={t('切换主题')}>
               <IconButton
                 type="tertiary"
                 theme="borderless"
                 icon={preset.mode === 'dark' ? <IconMoon /> : <IconSun />}
                 onClick={() => setThemeVisible(true)}
+              />
+            </Tooltip>
+          </Dropdown>
+
+          <Dropdown
+            trigger="custom"
+            position="bottomRight"
+            visible={localeVisible}
+            onClickOutSide={() => setLocaleVisible(false)}
+            render={
+              <Dropdown.Menu>
+                {LOCALE_OPTIONS.map((option) => (
+                  <Dropdown.Item
+                    key={option.id}
+                    active={option.id === locale}
+                    onClick={() => {
+                      setLocaleVisible(false);
+                      // 文案在模块加载期求值，切换语言靠保存偏好后重新加载页面
+                      if (option.id !== locale) {
+                        setLocale(option.id);
+                      }
+                    }}
+                  >
+                    {option.label}
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            }
+          >
+            <Tooltip content={t('语言')}>
+              <IconButton
+                type="tertiary"
+                theme="borderless"
+                aria-label={t('语言')}
+                icon={<IconLanguage />}
+                onClick={() => setLocaleVisible(true)}
               />
             </Tooltip>
           </Dropdown>
@@ -424,7 +466,7 @@ export const ToolbarSecondary = () => {
                     handleFocusDirection('upstream');
                   }}
                 >
-                  上游可达高亮
+                  {t('上游可达高亮')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -432,7 +474,7 @@ export const ToolbarSecondary = () => {
                     handleFocusDirection('downstream');
                   }}
                 >
-                  下游可达高亮
+                  {t('下游可达高亮')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -440,7 +482,7 @@ export const ToolbarSecondary = () => {
                     exploreService.clear();
                   }}
                 >
-                  清除探索高亮
+                  {t('清除探索高亮')}
                 </Dropdown.Item>
                 <Divider layout="vertical" style={{ height: '16px' }} margin={3} />
                 <Dropdown.Item
@@ -449,7 +491,7 @@ export const ToolbarSecondary = () => {
                     handleRestoreDefault();
                   }}
                 >
-                  恢复内置示例
+                  {t('恢复内置示例')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -457,7 +499,7 @@ export const ToolbarSecondary = () => {
                     handleClearCanvas();
                   }}
                 >
-                  清空画布
+                  {t('清空画布')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -465,7 +507,7 @@ export const ToolbarSecondary = () => {
                     handleDemoToggle();
                   }}
                 >
-                  {demoActive ? '停止演示（按层推进）' : '演示流程（按层推进）'}
+                  {demoActive ? t('停止演示（按层推进）') : t('演示流程（按层推进）')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -473,7 +515,7 @@ export const ToolbarSecondary = () => {
                     handleMainPathToggle();
                   }}
                 >
-                  {exploreSnapshot.pathMode ? '关闭主路径高亮' : '主路径高亮（入口 → 完成）'}
+                  {exploreSnapshot.pathMode ? t('关闭主路径高亮') : t('主路径高亮（入口 → 完成）')}
                 </Dropdown.Item>
                 <Divider layout="vertical" style={{ height: '16px' }} margin={3} />
                 <Dropdown.Item
@@ -483,7 +525,7 @@ export const ToolbarSecondary = () => {
                     setStructureVisible(true);
                   }}
                 >
-                  画布结构校验
+                  {t('画布结构校验')}
                 </Dropdown.Item>
                 <Dropdown.Item
                   onClick={() => {
@@ -492,12 +534,12 @@ export const ToolbarSecondary = () => {
                     setCompareVisible(true);
                   }}
                 >
-                  导入文档对比
+                  {t('导入文档对比')}
                 </Dropdown.Item>
               </Dropdown.Menu>
             }
           >
-            <Tooltip content="更多">
+            <Tooltip content={t('更多')}>
               <IconButton
                 type="tertiary"
                 theme="borderless"
@@ -508,7 +550,7 @@ export const ToolbarSecondary = () => {
           </Dropdown>
         </ToolbarBar>
       ) : (
-        <ToolbarToggle title="展开工具栏" onClick={() => setExpanded(true)}>
+        <ToolbarToggle title={t('展开工具栏')} onClick={() => setExpanded(true)}>
           <IconMore size="small" />
         </ToolbarToggle>
       )}

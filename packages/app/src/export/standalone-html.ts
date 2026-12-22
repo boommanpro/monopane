@@ -9,6 +9,7 @@ import { wrapCanvasFile } from '@monopane/canvas';
 
 import type { FlowDocumentJSON } from '../typings';
 import { downloadBlob, timestampedFilename } from './download';
+import { t } from '../i18n';
 
 /** 模板文件的访问地址（public 目录，dev 与 build 均可访问） */
 const TEMPLATE_URL = 'viewer-template.html';
@@ -23,13 +24,13 @@ export async function exportCanvasHtml(
   const response = await fetch(TEMPLATE_URL, { cache: 'no-cache' });
   if (!response.ok) {
     throw new Error(
-      '未找到离线预览模板，请先执行 `pnpm --filter @monopane/app build:viewer` 生成模板'
+      t('未找到离线预览模板，请先执行 `pnpm --filter @monopane/app build:viewer` 生成模板')
     );
   }
   const template = await response.text();
   if (!template.includes(DATA_PLACEHOLDER)) {
     throw new Error(
-      '离线预览模板格式不正确，请重新执行 `pnpm --filter @monopane/app build:viewer`'
+      t('离线预览模板格式不正确，请重新执行 `pnpm --filter @monopane/app build:viewer`')
     );
   }
   const payload = JSON.stringify(wrapCanvasFile(document)).replace(/</g, '\\u003c');
@@ -39,6 +40,6 @@ export async function exportCanvasHtml(
   const html = template.replace(DATA_PLACEHOLDER, () => `window.__CANVAS_DATA__ = ${payload};`);
   downloadBlob(
     new Blob([html], { type: 'text/html;charset=utf-8' }),
-    filename ?? timestampedFilename('项目文档画布', 'html')
+    filename ?? timestampedFilename(t('项目文档画布'), 'html')
   );
 }

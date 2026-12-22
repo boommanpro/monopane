@@ -11,6 +11,7 @@ import { Button, Checkbox, Input, Select, TextArea } from '@douyinfe/semi-ui';
 import { IconDelete, IconPlus } from '@douyinfe/semi-icons';
 
 import { FormItem } from './form-item';
+import { t } from '../i18n';
 
 export function TextField(props: {
   name: string;
@@ -149,10 +150,10 @@ export function StringListField(props: {
 }
 
 const FLAG_OPTIONS: { flag: DbFieldFlag; label: string }[] = [
-  { flag: 'pk', label: '主键' },
-  { flag: 'fk', label: '外键' },
-  { flag: 'unique', label: '唯一' },
-  { flag: 'nullable', label: '可空' },
+  { flag: 'pk', label: t('主键') },
+  { flag: 'fk', label: t('外键') },
+  { flag: 'unique', label: t('唯一') },
+  { flag: 'nullable', label: t('可空') },
 ];
 
 const FLAG_ORDER: DbFieldFlag[] = ['pk', 'fk', 'unique', 'nullable'];
@@ -176,7 +177,7 @@ export function DbFieldsEditor({ name = 'fields' }: { name?: string }): JSX.Elem
           patchField(index, { flags: nextFlags });
         };
         return (
-          <FormItem name="字段列表" vertical>
+          <FormItem name={t('字段列表')} vertical>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {fields.map((item, index) => (
                 <div
@@ -195,13 +196,13 @@ export function DbFieldsEditor({ name = 'fields' }: { name?: string }): JSX.Elem
                     <Input
                       size="small"
                       value={item.name}
-                      placeholder="字段名"
+                      placeholder={t('字段名')}
                       onChange={(value) => patchField(index, { name: value })}
                     />
                     <Input
                       size="small"
                       value={item.type}
-                      placeholder="类型"
+                      placeholder={t('类型')}
                       onChange={(value) => patchField(index, { type: value })}
                     />
                   </div>
@@ -234,7 +235,7 @@ export function DbFieldsEditor({ name = 'fields' }: { name?: string }): JSX.Elem
                 icon={<IconPlus />}
                 onClick={() => update([...fields, { name: '', type: '', flags: [] }])}
               >
-                添加字段
+                {t('添加字段')}
               </Button>
             </div>
           </FormItem>

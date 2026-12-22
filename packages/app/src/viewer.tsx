@@ -20,6 +20,7 @@ import type { FlowDocumentJSON } from './typings';
 import { ViewerTools } from './toolbar/viewer-tools';
 import { themeStore } from './theme';
 import { nodeRegistries } from './nodes';
+import { t, tTitle } from './i18n';
 import { useEditorProps } from './hooks';
 import { getDefaultCanvasDocument } from './data/storage';
 import { CanvasOverlays, ViewerHeader } from './components';
@@ -50,13 +51,17 @@ export const Viewer = () => {
   const editorProps = useEditorProps(viewData, nodeRegistries, {
     readonly: true,
     layerChildren: <ViewerTools />,
-    // viewer 的浮动 UI 更矮：顶部 48px 标题栏（含余量 64px），底部工具条约 72px
+    // viewer 的浮动 UI 更矮：画布从标题栏下方开始，顶部只留边距；底部工具条约 72px
     safeInsets: VIEWER_SAFE_AREA_INSETS,
   });
 
   // 顶部标题栏：活跃区域名 + 当前视图规模
-  const activeTitle = tabs.find((tab) => tab.key === activeKey)?.title ?? '项目文档画布';
-  const meta = `${viewData.nodes.length} 节点 · ${viewData.edges.length} 连线`;
+  // 契约默认区域标题随界面语言翻译，自定义标题原样显示
+  const activeTitle = tTitle(tabs.find((tab) => tab.key === activeKey)?.title ?? t('项目文档画布'));
+  const meta = t('{nodes} 节点 · {edges} 连线', {
+    nodes: viewData.nodes.length,
+    edges: viewData.edges.length,
+  });
 
   return (
     <FreeLayoutEditorProvider key={`canvas-${viewVersion}`} {...editorProps}>

@@ -18,6 +18,7 @@ import { IconSearch } from '@douyinfe/semi-icons';
 import { useNodeFormPanel } from '../plugins/panel-manager-plugin/hooks';
 import { useExploreSnapshot } from './use-explore-class';
 import { exploreService, findNodeById, searchNodes } from './service';
+import { t } from '../i18n';
 
 const Panel = styled.div`
   position: absolute;
@@ -127,18 +128,18 @@ export const ExploreSearchModal = () => {
   /** 设为路径起点 */
   const setAsStart = (nodeId: string) => {
     setPathStartId(nodeId);
-    Toast.info({ content: '已设为路径起点，请再点击某结果的「设为终点」' });
+    Toast.info({ content: t('已设为路径起点，请再点击某结果的「设为终点」') });
   };
 
   /** 设为路径终点并探查 */
   const setAsEnd = (nodeId: string) => {
     if (!pathStartId) {
-      Toast.warning({ content: '请先点击某结果的「设为起点」' });
+      Toast.warning({ content: t('请先点击某结果的「设为起点」') });
       return;
     }
     const ok = exploreService.explorePath(ctx, pathStartId, nodeId);
     if (!ok) {
-      Toast.error({ content: '起点到终点之间不存在有向路径' });
+      Toast.error({ content: t('起点到终点之间不存在有向路径') });
       return;
     }
     exploreService.setPanelOpen(false);
@@ -153,7 +154,7 @@ export const ExploreSearchModal = () => {
       <Input
         ref={inputRef as never}
         prefix={<IconSearch />}
-        placeholder="搜索节点标题，回车定位首条"
+        placeholder={t('搜索节点标题，回车定位首条')}
         value={query}
         onChange={setQuery}
         onEnterPress={() => {
@@ -166,7 +167,7 @@ export const ExploreSearchModal = () => {
       />
       {results.length === 0 ? (
         <Typography.Text type="tertiary" style={{ padding: '12px 4px' }}>
-          {query ? '没有匹配的节点' : '输入关键词搜索画布节点'}
+          {query ? t('没有匹配的节点') : t('输入关键词搜索画布节点')}
         </Typography.Text>
       ) : (
         <ResultList>
@@ -195,7 +196,7 @@ export const ExploreSearchModal = () => {
                       focusDirection(item.node.id, 'upstream');
                     }}
                   >
-                    上游高亮
+                    {t('上游高亮')}
                   </Button>
                   <Button
                     size="small"
@@ -205,7 +206,7 @@ export const ExploreSearchModal = () => {
                       focusDirection(item.node.id, 'downstream');
                     }}
                   >
-                    下游高亮
+                    {t('下游高亮')}
                   </Button>
                   <Button
                     size="small"
@@ -216,7 +217,7 @@ export const ExploreSearchModal = () => {
                       setAsStart(item.node.id);
                     }}
                   >
-                    设为起点
+                    {t('设为起点')}
                   </Button>
                   <Button
                     size="small"
@@ -226,7 +227,7 @@ export const ExploreSearchModal = () => {
                       setAsEnd(item.node.id);
                     }}
                   >
-                    设为终点
+                    {t('设为终点')}
                   </Button>
                 </ResultActions>
               </ResultItem>

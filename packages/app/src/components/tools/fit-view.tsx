@@ -8,16 +8,17 @@ import { IconButton, Tooltip } from '@douyinfe/semi-ui';
 import { IconExpand } from '@douyinfe/semi-icons';
 
 import { applySafeAreaView } from '../../utils';
+import { t } from '../../i18n';
 
 export const FitView = () => {
   const ctx = useClientContext();
   return (
-    <Tooltip content="适配视图">
+    <Tooltip content={t('适配视图')}>
       <IconButton
         icon={<IconExpand />}
         type="tertiary"
         theme="borderless"
-        aria-label="适配视图"
+        aria-label={t('适配视图')}
         onClick={() => void applySafeAreaView(ctx)}
       />
     </Tooltip>

@@ -19,6 +19,7 @@ import {
 import { Toast } from '@douyinfe/semi-ui';
 
 import { FlowCommandId } from '../constants';
+import { t } from '../../i18n';
 
 export class DeleteShortcut implements ShortcutsHandler {
   public commandId = FlowCommandId.DELETE;
@@ -92,7 +93,7 @@ export class DeleteShortcut implements ShortcutsHandler {
     );
     if (hasSystemNodes) {
       Toast.error({
-        content: '流程起点 / 终点节点不可删除',
+        content: t('流程起点 / 终点节点不可删除'),
         showClose: false,
       });
       return false;

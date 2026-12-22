@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react';
 
 import styled from 'styled-components';
 
+import { t } from '../../i18n';
+
 const OverlayMask = styled.div`
   position: fixed;
   inset: 0;
@@ -64,25 +66,26 @@ const Row = styled.div`
 `;
 
 const READ_ROWS: Array<[string, string]> = [
-  ['平移画布', '拖拽空白处 / 触摸板双指'],
-  ['缩放', 'Ctrl + 滚轮 / 触摸板双指开合'],
-  ['适配视图', '工具栏 FitView'],
-  ['搜索节点', 'Ctrl + K'],
-  ['节点上下游高亮', '单击节点（下游高亮，其余淡化）'],
-  ['图例过滤', '点击左下角图例项'],
-  ['切换区域', '顶部区域 Tab / URL hash #/group-<area>'],
-  ['深链聚焦节点', '#focus=<节点id>'],
-  ['阅读深度', '缩小到 45% 以下仅显示标题，放大到 140% 以上显示全部'],
-  ['本指南', '?'],
+  [t('平移画布'), t('拖拽空白处 / 触摸板双指')],
+  [t('缩放'), t('Ctrl + 滚轮 / 触摸板双指开合')],
+  [t('适配视图'), t('工具栏 FitView')],
+  [t('搜索节点'), 'Ctrl + K'],
+  [t('节点上下游高亮'), t('单击节点（下游高亮，其余淡化）')],
+  [t('图例过滤'), t('点击左下角图例项')],
+  [t('切换区域'), t('顶部区域 Tab / URL hash #/group-<area>')],
+  [t('深链聚焦节点'), t('#focus=<节点id>')],
+  [t('阅读深度'), t('缩小到 45% 以下仅显示标题，放大到 140% 以上显示全部')],
+  [t('切换语言'), t('右上角工具栏 → 语言（简体中文 / English）')],
+  [t('本指南'), '?'],
 ];
 
 const EDIT_ROWS: Array<[string, string]> = [
-  ['撤销 / 重做', 'Ctrl + Z / Ctrl + Shift + Z'],
-  ['复制 / 粘贴 / 剪切', 'Ctrl + C / V / X'],
-  ['删除 / 全选', 'Delete / Ctrl + A'],
-  ['成组 / 解组', 'Ctrl + G / Ctrl + Shift + G'],
-  ['折叠 / 展开', 'Ctrl + +/-（数字键盘）'],
-  ['放大 / 缩小', 'Ctrl + +/-'],
+  [t('撤销 / 重做'), 'Ctrl + Z / Ctrl + Shift + Z'],
+  [t('复制 / 粘贴 / 剪切'), 'Ctrl + C / V / X'],
+  [t('删除 / 全选'), 'Delete / Ctrl + A'],
+  [t('成组 / 解组'), 'Ctrl + G / Ctrl + Shift + G'],
+  [t('折叠 / 展开'), t('Ctrl + +/-（数字键盘）')],
+  [t('放大 / 缩小'), 'Ctrl + +/-'],
 ];
 
 export const HelpOverlay = ({ readonly = false }: { readonly?: boolean }) => {
@@ -113,9 +116,9 @@ export const HelpOverlay = ({ readonly = false }: { readonly?: boolean }) => {
   return (
     <OverlayMask className="help-overlay" onClick={() => setOpen(false)}>
       <Panel onClick={(e) => e.stopPropagation()}>
-        <PanelTitle>画布阅读指南</PanelTitle>
-        <PanelHint>按 ? 开关本面板，Esc 关闭</PanelHint>
-        <GroupTitle>浏览</GroupTitle>
+        <PanelTitle>{t('画布阅读指南')}</PanelTitle>
+        <PanelHint>{t('按 ? 开关本面板，Esc 关闭')}</PanelHint>
+        <GroupTitle>{t('浏览')}</GroupTitle>
         {READ_ROWS.map(([label, key]) => (
           <Row key={label}>
             <span>{label}</span>
@@ -124,7 +127,7 @@ export const HelpOverlay = ({ readonly = false }: { readonly?: boolean }) => {
         ))}
         {!readonly && (
           <>
-            <GroupTitle>编辑</GroupTitle>
+            <GroupTitle>{t('编辑')}</GroupTitle>
             {EDIT_ROWS.map(([label, key]) => (
               <Row key={label}>
                 <span>{label}</span>

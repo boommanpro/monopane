@@ -9,6 +9,7 @@ import { Field } from '@flowgram.ai/free-layout-editor';
 import { Input } from '@douyinfe/semi-ui';
 
 import { GroupField } from '../constant';
+import { tTitle } from '../../../i18n';
 
 export const GroupTitle: FC = () => {
   const [inputting, setInputting] = useState(false);
@@ -29,7 +30,7 @@ export const GroupTitle: FC = () => {
           />
         ) : (
           <p className="workflow-group-title" onDoubleClick={() => setInputting(true)}>
-            {field.value ?? 'Group'}
+            {tTitle(field.value ?? 'Group')}
           </p>
         )
       }

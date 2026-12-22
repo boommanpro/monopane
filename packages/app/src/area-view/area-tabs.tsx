@@ -17,6 +17,7 @@ import { simulationService } from '../simulation';
 import { AreaTabButton, AreaTabDot, AreaTabsBar, AreaTabsWrap } from './styles';
 import { areaViewStore, resolveAreaIdFromUrl } from './store';
 import { useAreaView } from './hooks';
+import { tTitle } from '../i18n';
 
 /** 区域配色名 → 色点颜色（与 groupColors 的 400 色阶保持一致） */
 const AREA_DOT_COLORS: Record<string, string> = {
@@ -78,7 +79,7 @@ export const AreaTabs = () => {
               onClick={() => handleSelect(tab.key)}
             >
               <AreaTabDot $color={(tab.color && AREA_DOT_COLORS[tab.color]) ?? '#9ca3af'} />
-              {tab.title}
+              {tTitle(tab.title)}
             </AreaTabButton>
           );
         })}

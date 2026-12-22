@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 /**
  * 主题预设定义（C1 深浅主题 + C2 多视觉预设）
  *
@@ -54,7 +56,7 @@ export interface ThemePreset {
 
 export const LIGHT_THEME: ThemePreset = {
   id: 'light',
-  label: '浅色',
+  label: t('浅色'),
   mode: 'light',
   canvasBg: '#f7f6f3',
   selection: '#4d53e8',
@@ -92,7 +94,7 @@ export const LIGHT_THEME: ThemePreset = {
 
 export const DARK_THEME: ThemePreset = {
   id: 'dark',
-  label: '深色',
+  label: t('深色'),
   mode: 'dark',
   canvasBg: '#101114',
   selection: '#6d73ff',
@@ -132,7 +134,7 @@ export const DARK_THEME: ThemePreset = {
 export const OCEAN_THEME: ThemePreset = {
   ...DARK_THEME,
   id: 'ocean',
-  label: '深海蓝',
+  label: t('深海蓝'),
   canvasBg: '#0b1322',
   selection: '#5c8cff',
   lineDefault: '#5c8cff',
@@ -166,7 +168,7 @@ export const OCEAN_THEME: ThemePreset = {
 export const FOREST_THEME: ThemePreset = {
   ...DARK_THEME,
   id: 'forest',
-  label: '墨绿',
+  label: t('墨绿'),
   canvasBg: '#0d130f',
   selection: '#3fbf6f',
   lineDefault: '#3fbf6f',

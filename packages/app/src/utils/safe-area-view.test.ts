@@ -106,7 +106,7 @@ describe('computeSafeAreaView', () => {
   });
 
   it('viewer insets 顶部遮挡更小：同样内容可容纳更高缩放', () => {
-    // 编辑器安全高度 704，viewer 安全高度 900 - 64 - 72 = 764
+    // 编辑器安全高度 704，viewer 安全高度 900 - 24 - 72 = 804
     const editorView = computeSafeAreaView(
       { x: 0, y: 0, width: 1000, height: 900 },
       VIEWPORT,
@@ -120,7 +120,7 @@ describe('computeSafeAreaView', () => {
       { minZoom: 0.25 }
     );
     expect(editorView.zoom).toBeCloseTo(704 / 900);
-    expect(viewerView.zoom).toBeCloseTo(764 / 900);
+    expect(viewerView.zoom).toBeCloseTo(804 / 900);
     expect(viewerView.zoom).toBeGreaterThan(editorView.zoom);
   });
 

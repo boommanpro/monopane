@@ -10,8 +10,10 @@ export const AreaTabsWrap = styled.div`
   right: 16px;
   z-index: 19;
   pointer-events: none;
-  /* 多个图（区域）时限制 tab 栏宽度，超出部分横向滚动，避免占满页面 */
-  max-width: calc(100% - 32px);
+  /* 贴着视口右侧 16px 摆放，最宽到左侧 16px 为止，超出部分横向滚动。
+     必须用视口单位：编辑器里它位于一个由内容撑开的弹性容器内，百分比会循环依赖，
+     导致栏宽永远比内容窄一截（最后一个 tab 被裁掉） */
+  max-width: calc(100vw - 32px);
 `;
 
 export const AreaTabsBar = styled.div`

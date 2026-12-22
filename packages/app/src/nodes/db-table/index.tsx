@@ -18,6 +18,7 @@ import {
 } from '../shared/styles';
 import { createNodeFormMeta, SimStatusBanner } from '../shared';
 import { FlowNodeRegistry } from '../../typings';
+import { t } from '../../i18n';
 import { DbFieldsEditor, TextField } from '../../form-components/field-inputs';
 import { DB_TABLE_ICON } from '../../assets/node-icons';
 
@@ -28,7 +29,7 @@ export function DbFieldRows(): JSX.Element {
       {({ field }) => {
         const fields = field.value ?? [];
         if (fields.length === 0) {
-          return <Muted>暂无字段</Muted>;
+          return <Muted>{t('暂无字段')}</Muted>;
         }
         return (
           <FieldList>
@@ -37,10 +38,10 @@ export function DbFieldRows(): JSX.Element {
                 {hasFlag(item, 'pk') && <FlagTag $tone="pk">PK</FlagTag>}
                 {hasFlag(item, 'fk') && <FlagTag $tone="fk">FK</FlagTag>}
                 {hasFlag(item, 'unique') && <FlagTag $tone="unique">UQ</FlagTag>}
-                <FieldName>{item.name || '(未命名字段)'}</FieldName>
+                <FieldName>{item.name || t('(未命名字段)')}</FieldName>
                 <FieldType>
                   {item.type}
-                  {hasFlag(item, 'nullable') ? ' · 可空' : ''}
+                  {hasFlag(item, 'nullable') ? t(' · 可空') : ''}
                 </FieldType>
               </FieldRow>
             ))}
@@ -63,8 +64,8 @@ const DbTableCard = () => (
 
 const DbTableSidebar = () => (
   <CardSection>
-    <TextField name="title" label="表名" required placeholder="如 order_item" />
-    <TextField name="comment" label="说明" placeholder="该表的业务用途" />
+    <TextField name="title" label={t('表名')} required placeholder={t('如 order_item')} />
+    <TextField name="comment" label={t('说明')} placeholder={t('该表的业务用途')} />
     <DbFieldsEditor />
   </CardSection>
 );
@@ -74,8 +75,10 @@ export const DbTableNodeRegistry: FlowNodeRegistry = {
   info: {
     icon: DB_TABLE_ICON,
     accent: '#4d53e8',
-    label: '数据库表',
-    description: '数据库表：表名 + 字段列表（主键 / 外键 / 唯一 / 可空），左右端口用于表达表关联',
+    label: t('数据库表'),
+    description: t(
+      '数据库表：表名 + 字段列表（主键 / 外键 / 唯一 / 可空），左右端口用于表达表关联'
+    ),
   },
   meta: {
     defaultPorts: [{ type: 'input' }, { type: 'output' }],

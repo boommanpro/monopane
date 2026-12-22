@@ -39,6 +39,7 @@ import {
 import { canvasReadyStore } from '../services/canvas-ready-store';
 import { ValidateService } from '../services';
 import { createContextMenuPlugin, createPanelManagerPlugin } from '../plugins';
+import { getLocale, t } from '../i18n';
 import { timestampedFilename } from '../export/download';
 import { exploreService, findNodeById } from '../explore/service';
 import { registerCanvasSaveFlush, saveCanvasDocument } from '../data/storage';
@@ -278,7 +279,8 @@ export function useEditorProps(
         );
       },
       i18n: {
-        locale: navigator.language,
+        // 引擎内置提示跟随界面语言：zh-CN 用下面的映射，en-US 走引擎默认英文
+        locale: getLocale(),
         languages: {
           'zh-CN': {
             'Never Remind': '不再提示',
@@ -332,7 +334,7 @@ export function useEditorProps(
           },
         }),
         createDownloadPlugin({
-          getFilename: (format) => timestampedFilename('项目文档画布', String(format)),
+          getFilename: (format) => timestampedFilename(t('项目文档画布'), String(format)),
         }),
         createFreeSnapPlugin({
           edgeColor: '#00B2B2',

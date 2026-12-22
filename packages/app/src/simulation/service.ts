@@ -18,6 +18,8 @@ import {
 
 import type { WorkflowDocument, WorkflowLineEntity } from '@flowgram.ai/free-layout-editor';
 
+import { t } from '../i18n';
+
 export type SimNodeStatus = 'idle' | 'running' | 'done';
 
 export type SimSpeed = 0.5 | 1 | 2;
@@ -101,7 +103,7 @@ export class CanvasSimulationService {
     const edges = json.edges ?? [];
     const starts = findFlowStarts(nodes);
     if (starts.length === 0) {
-      return { ok: false, message: '画布中没有流程起点（flow-start）节点，无法模拟运行' };
+      return { ok: false, message: t('画布中没有流程起点（flow-start）节点，无法模拟运行') };
     }
 
     const nodesById = new Map(nodes.map((node) => [node.id, node]));

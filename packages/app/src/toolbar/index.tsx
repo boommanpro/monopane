@@ -24,11 +24,12 @@ import { simulationService, useSimulation, type SimSpeed } from '../simulation';
 import { exploreService, useExploreSnapshot, ExploreSearchModal } from '../explore';
 import { areaViewStore, useAreaView } from '../area-view';
 import { ToolbarBar, ToolbarWrap } from './styles';
+import { t } from '../i18n';
 
 const SPEED_OPTIONS: { label: string; value: SimSpeed }[] = [
-  { label: '0.5x 慢速', value: 0.5 },
-  { label: '1x 常速', value: 1 },
-  { label: '2x 快速', value: 2 },
+  { label: t('0.5x 慢速'), value: 0.5 },
+  { label: t('1x 常速'), value: 1 },
+  { label: t('2x 快速'), value: 2 },
 ];
 
 export const CanvasToolbar = () => {
@@ -63,7 +64,7 @@ export const CanvasToolbar = () => {
     areaViewStore.mergeCurrentView(ctx.document.toJSON() as FlowDocumentJSON);
     const result = simulationService.start(ctx.document);
     if (!result.ok) {
-      Toast.warning({ content: result.message ?? '无法开始模拟运行' });
+      Toast.warning({ content: result.message ?? t('无法开始模拟运行') });
     }
   };
 
@@ -85,7 +86,7 @@ export const CanvasToolbar = () => {
   return (
     <ToolbarWrap className="canvas-toolbar">
       <ToolbarBar>
-        <Tooltip content="搜索节点（Ctrl+K）">
+        <Tooltip content={t('搜索节点（Ctrl+K）')}>
           <IconButton
             type="tertiary"
             theme="borderless"
@@ -97,7 +98,7 @@ export const CanvasToolbar = () => {
         <Divider layout="vertical" style={{ height: '16px' }} margin={3} />
 
         {running ? (
-          <Tooltip content="停止模拟">
+          <Tooltip content={t('停止模拟')}>
             <IconButton
               type="tertiary"
               theme="borderless"
@@ -107,7 +108,9 @@ export const CanvasToolbar = () => {
           </Tooltip>
         ) : (
           <Tooltip
-            content={canRun ? '模拟运行逻辑' : '当前内容没有流程起点（flow-start），无法模拟运行'}
+            content={
+              canRun ? t('模拟运行逻辑') : t('当前内容没有流程起点（flow-start），无法模拟运行')
+            }
           >
             <IconButton
               type="tertiary"
@@ -118,7 +121,7 @@ export const CanvasToolbar = () => {
             />
           </Tooltip>
         )}
-        <Tooltip content="重置运行状态">
+        <Tooltip content={t('重置运行状态')}>
           <IconButton
             type="tertiary"
             theme="borderless"
@@ -160,7 +163,7 @@ export const CanvasToolbar = () => {
 
         <Divider layout="vertical" style={{ height: '16px' }} margin={3} />
 
-        <Tooltip content={readonly ? '切换到编辑模式' : '切换到只读预览'}>
+        <Tooltip content={readonly ? t('切换到编辑模式') : t('切换到只读预览')}>
           <IconButton
             type="tertiary"
             theme="borderless"

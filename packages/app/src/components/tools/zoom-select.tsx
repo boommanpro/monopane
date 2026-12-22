@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { usePlayground, usePlaygroundTools } from '@flowgram.ai/free-layout-editor';
 import { Divider, Dropdown } from '@douyinfe/semi-ui';
 
+import { t } from '../../i18n';
 import { SelectZoom } from './styles';
 
 export const ZoomSelect = () => {
@@ -42,10 +43,10 @@ export const ZoomSelect = () => {
     >
       <SelectZoom
         type="button"
-        aria-label="缩放级别（展开缩放菜单）"
+        aria-label={t('缩放级别（展开缩放菜单）')}
         aria-haspopup="menu"
         aria-expanded={dropDownVisible}
-        title="缩放级别"
+        title={t('缩放级别')}
         onClick={() => openDropDown(true)}
       >
         {Math.floor(tools.zoom * 100)}%

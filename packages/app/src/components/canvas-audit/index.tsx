@@ -18,8 +18,10 @@ import {
 import { Button, Modal, Typography } from '@douyinfe/semi-ui';
 
 import type { FlowDocumentJSON } from '../../typings';
+import { t } from '../../i18n';
 
-const nodeLabel = (node: CanvasNodeJSON) => `${node.data?.title ?? node.id}（${node.type}）`;
+const nodeLabel = (node: CanvasNodeJSON) =>
+  t('{title}（{type}）', { title: node.data?.title ?? node.id, type: node.type });
 
 const issueListStyle: React.CSSProperties = {
   maxHeight: 380,
@@ -41,9 +43,11 @@ export const StructureCheckModal = ({
 }) => {
   const issues = useMemo(() => collectLayoutIssues(document), [document]);
   return (
-    <Modal title="画布结构校验" visible={visible} onCancel={onClose} footer={null} width={640}>
+    <Modal title={t('画布结构校验')} visible={visible} onCancel={onClose} footer={null} width={640}>
       {issues.length === 0 ? (
-        <div style={{ color: '#12a150', fontWeight: 600 }}>未发现问题，画布符合布局契约。</div>
+        <div style={{ color: '#12a150', fontWeight: 600 }}>
+          {t('未发现问题，画布符合布局契约。')}
+        </div>
       ) : (
         <ul style={issueListStyle}>
           {issues.map((issue, index) => (
@@ -69,11 +73,11 @@ export const StructureCheckModal = ({
 };
 
 const diffSummary = (diff: DocumentDiff) => [
-  { label: '新增节点', value: diff.addedNodes.length, color: '#12a150' },
-  { label: '删除节点', value: diff.removedNodes.length, color: '#d94848' },
-  { label: '变更节点', value: diff.changedNodes.length, color: '#e08c00' },
-  { label: '新增连线', value: diff.addedEdges.length, color: '#12a150' },
-  { label: '删除连线', value: diff.removedEdges.length, color: '#d94848' },
+  { label: t('新增节点'), value: diff.addedNodes.length, color: '#12a150' },
+  { label: t('删除节点'), value: diff.removedNodes.length, color: '#d94848' },
+  { label: t('变更节点'), value: diff.changedNodes.length, color: '#e08c00' },
+  { label: t('新增连线'), value: diff.addedEdges.length, color: '#12a150' },
+  { label: t('删除连线'), value: diff.removedEdges.length, color: '#d94848' },
 ];
 
 /** 与参考文档对比弹窗 */
@@ -104,14 +108,14 @@ export const CompareModal = ({
     try {
       const result = validateCanvasFile(JSON.parse(await file.text()));
       if (!result.ok) {
-        setError(`导入失败：${result.message}`);
+        setError(t('导入失败：{message}', { message: result.message }));
         setReference(null);
         return;
       }
       setError('');
       setReference(result.document);
     } catch {
-      setError('导入失败：文件不是合法的 JSON');
+      setError(t('导入失败：文件不是合法的 JSON'));
       setReference(null);
     }
   };
@@ -119,7 +123,7 @@ export const CompareModal = ({
   const renderDiffList = (title: string, items: { key: string; text: string }[]) => (
     <div style={{ marginBottom: 10 }}>
       <Typography.Text strong>
-        {title}（{items.length}）
+        {t('{title}（{count}）', { title, count: items.length })}
       </Typography.Text>
       {items.length > 0 && (
         <ul style={issueListStyle}>
@@ -143,7 +147,7 @@ export const CompareModal = ({
 
   return (
     <Modal
-      title="与参考文档对比（新增 = 绿 / 删除 = 红 / 变更 = 橙）"
+      title={t('与参考文档对比（新增 = 绿 / 删除 = 红 / 变更 = 橙）')}
       visible={visible}
       onCancel={onClose}
       footer={null}
@@ -157,12 +161,12 @@ export const CompareModal = ({
         onChange={handleFileChange}
       />
       <Button theme="solid" onClick={() => inputRef.current?.click()} style={{ marginBottom: 12 }}>
-        选择参考 JSON 文件
+        {t('选择参考 JSON 文件')}
       </Button>
       {error && <div style={{ color: '#d94848', marginBottom: 8, fontSize: 13 }}>{error}</div>}
       {!reference && !error && (
         <div style={{ color: 'var(--mp-card-title)', opacity: 0.6, fontSize: 13 }}>
-          选择一份画布 JSON 作为参考，与当前画布做结构对比。
+          {t('选择一份画布 JSON 作为参考，与当前画布做结构对比。')}
         </div>
       )}
       {diff && (
@@ -175,36 +179,38 @@ export const CompareModal = ({
               </span>
             ))}
             <span style={{ fontSize: 13 }}>
-              <span style={{ fontWeight: 600 }}>{diff.unchangedCount}</span> 未变更节点
+              <span style={{ fontWeight: 600 }}>{diff.unchangedCount}</span> {t('未变更节点')}
             </span>
           </div>
           <div style={{ maxHeight: 300, overflow: 'auto' }}>
             {renderDiffList(
-              '新增节点',
+              t('新增节点'),
               diff.addedNodes.map((node) => ({ key: node.id, text: `+ ${nodeLabel(node)}` }))
             )}
             {renderDiffList(
-              '删除节点',
+              t('删除节点'),
               diff.removedNodes.map((node) => ({ key: node.id, text: `- ${nodeLabel(node)}` }))
             )}
             {renderDiffList(
-              '变更节点',
+              t('变更节点'),
               diff.changedNodes.map((item) => ({
                 key: item.id,
-                text: `~ ${item.id}：${item.before.data?.title ?? '无'} → ${
-                  item.after.data?.title ?? '无'
-                }`,
+                text: t('~ {id}：{before} → {after}', {
+                  id: item.id,
+                  before: item.before.data?.title ?? t('无'),
+                  after: item.after.data?.title ?? t('无'),
+                }),
               }))
             )}
             {renderDiffList(
-              '新增连线',
+              t('新增连线'),
               diff.addedEdges.map((edge) => ({
                 key: `${edge.sourceNodeID}->${edge.targetNodeID}`,
                 text: `+ ${edge.sourceNodeID} → ${edge.targetNodeID}`,
               }))
             )}
             {renderDiffList(
-              '删除连线',
+              t('删除连线'),
               diff.removedEdges.map((edge) => ({
                 key: `${edge.sourceNodeID}->${edge.targetNodeID}`,
                 text: `- ${edge.sourceNodeID} → ${edge.targetNodeID}`,
@@ -217,7 +223,7 @@ export const CompareModal = ({
             diff.addedEdges.length === 0 &&
             diff.removedEdges.length === 0 && (
               <div style={{ color: '#12a150', fontWeight: 600 }}>
-                两份文档结构完全一致（{diff.unchangedCount} 个节点）。
+                {t('两份文档结构完全一致（{count} 个节点）。', { count: diff.unchangedCount })}
               </div>
             )}
         </>

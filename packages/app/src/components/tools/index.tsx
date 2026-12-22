@@ -17,6 +17,7 @@ import { Minimap } from './minimap';
 import { Interactive } from './interactive';
 import { FitView } from './fit-view';
 import { ProblemButton } from '../problem-panel';
+import { t } from '../../i18n';
 
 export const CanvasTools = () => {
   const { history, playground } = useClientContext();
@@ -45,7 +46,7 @@ export const CanvasTools = () => {
         <FitView />
         <MinimapSwitch minimapVisible={minimapVisible} setMinimapVisible={setMinimapVisible} />
         <Minimap visible={minimapVisible} />
-        <Tooltip content="撤销">
+        <Tooltip content={t('撤销')}>
           <IconButton
             type="tertiary"
             theme="borderless"
@@ -54,7 +55,7 @@ export const CanvasTools = () => {
             onClick={() => history.undo()}
           />
         </Tooltip>
-        <Tooltip content="重做">
+        <Tooltip content={t('重做')}>
           <IconButton
             type="tertiary"
             theme="borderless"

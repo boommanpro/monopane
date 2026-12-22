@@ -11,6 +11,7 @@ import styled from 'styled-components';
 import { useClientContext } from '@flowgram.ai/free-layout-editor';
 import { Tooltip } from '@douyinfe/semi-ui';
 
+import { t } from '../../i18n';
 import { exploreService } from '../../explore/service';
 
 const Button = styled.button<{ $active: boolean }>`
@@ -55,9 +56,15 @@ export const MainPathToggle = () => {
   };
 
   return (
-    <Tooltip content="主路径：高亮从入口到完成的快乐路径（再点关闭）" position="top">
-      <Button type="button" $active={active} onClick={toggle} aria-pressed={active} title="主路径">
-        主路径
+    <Tooltip content={t('主路径：高亮从入口到完成的快乐路径（再点关闭）')} position="top">
+      <Button
+        type="button"
+        $active={active}
+        onClick={toggle}
+        aria-pressed={active}
+        title={t('主路径')}
+      >
+        {t('主路径')}
       </Button>
     </Tooltip>
   );

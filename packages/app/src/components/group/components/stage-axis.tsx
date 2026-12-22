@@ -12,6 +12,8 @@ import { useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import { usePlayground, type WorkflowNodeEntity } from '@flowgram.ai/free-layout-editor';
 
+import { t } from '../../../i18n';
+
 const AXIS_TOP = 34;
 
 const Axis = styled.div`
@@ -63,7 +65,7 @@ function columnCenters(node: WorkflowNodeEntity): { x: number; label: string }[]
   });
   return Array.from(xs)
     .sort((a, b) => a - b)
-    .map((x, index) => ({ x: x + 180, label: `阶段 ${index + 1}` }));
+    .map((x, index) => ({ x: x + 180, label: t('阶段 {index}', { index: index + 1 }) }));
 }
 
 export const GroupStageAxis = ({

@@ -19,13 +19,14 @@ import {
 import { themeStore } from '../theme';
 import { nodeRegistries } from '../nodes';
 import { downloadBlob, timestampedFilename } from './download';
+import { t } from '../i18n';
 
 /** 导出画布 SVG 并触发下载 */
 export function exportCanvasSvg(ctx: FreeLayoutPluginContext): void {
   const content = buildCanvasSvg(ctx);
   downloadBlob(
     new Blob([content], { type: 'image/svg+xml;charset=utf-8' }),
-    timestampedFilename('项目文档画布', 'svg')
+    timestampedFilename(t('项目文档画布'), 'svg')
   );
 }
 
@@ -40,7 +41,7 @@ function escapeXml(value: string): string {
 
 /** 截断长文本，保留省略号 */
 function clampText(value: unknown, max = 22): string {
-  const text = String(value ?? '').trim() || '未命名';
+  const text = String(value ?? '').trim() || t('未命名');
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 

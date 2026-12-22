@@ -7,6 +7,7 @@ import { CanvasNodeType } from '@monopane/canvas';
 import { nanoid } from 'nanoid';
 
 import { FlowNodeRegistry } from '../../typings';
+import { t } from '../../i18n';
 import { NOTE_ICON } from '../../assets/node-icons';
 
 export const NoteNodeRegistry: FlowNodeRegistry = {
@@ -14,8 +15,8 @@ export const NoteNodeRegistry: FlowNodeRegistry = {
   info: {
     icon: NOTE_ICON,
     accent: '#8a94a6',
-    label: '便签',
-    description: '自由文字说明，可拖拽缩放，不参与连线',
+    label: t('便签'),
+    description: t('自由文字说明，可拖拽缩放，不参与连线'),
   },
   meta: {
     sidebarDisabled: true,
@@ -40,7 +41,7 @@ export const NoteNodeRegistry: FlowNodeRegistry = {
           width: 240,
           height: 150,
         },
-        note: '双击编辑便签内容',
+        note: t('双击编辑便签内容'),
       },
     };
   },
