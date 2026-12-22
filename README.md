@@ -77,7 +77,7 @@ mkdir -p ~/.claude/skills
 cp -R /tmp/monopane/.agents/skills/monopane-build ~/.claude/skills/monopane-build
 ```
 
-Skill 是自包含的：不需要 `pnpm install`，也不依赖 monopane 仓库本身。首次构建会从 GitHub Release 下载只读模板（约 4MB）并缓存到 `~/.cache/monopane/`，之后可离线使用（`MONOPANE_OFFLINE=1`）。
+Skill 是自包含的：不需要 `pnpm install`，也不依赖 monopane 仓库本身。首次构建会从 GitHub Release 下载只读模板（约 4MB）并缓存到 `~/.cache/monopane/`，之后可离线使用（`MONOPANE_OFFLINE=1`）。设置了 `HTTPS_PROXY` 等代理环境变量时会自动走代理。
 
 然后在任何项目里对 Agent 说：
 

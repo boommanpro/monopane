@@ -15,7 +15,7 @@ description: '把任意输入（代码仓库、网站、产品文档、直接贴
 本技能目录完全自包含：**安装 = 把整个 `monopane-build` 目录拷贝到 agent 的技能目录**，例如 `~/.claude/skills/monopane-build`，或某项目内的 `.agents/skills/monopane-build`。前置条件只有两个：
 
 1. **Node.js >= 20**（`node` 在 PATH 中）。
-2. 首次执行 `build` 时**可联网**：viewer 单体模板（约 4 MB）会从 GitHub Release 下载一次，校验通过后缓存到 `<缓存目录>/monopane/viewer-template.html`（缓存目录取 `XDG_CACHE_HOME`，缺省 `~/.cache`），之后离线可用。完全断网时用 `--template <file>` 指定一份本地模板（任意一次构建得到的 `viewer-template.html` 均可）。
+2. 首次执行 `build` 时**可联网**：viewer 单体模板（约 4 MB）会从 GitHub Release 下载一次，校验通过后缓存到 `<缓存目录>/monopane/viewer-template.html`（缓存目录取 `XDG_CACHE_HOME`，缺省 `~/.cache`），之后离线可用。完全断网时用 `--template <file>` 指定一份本地模板（任意一次构建得到的 `viewer-template.html` 均可）。下载优先用 Node 内置 `fetch`，失败自动改用系统 `curl`；环境里设置了 `HTTPS_PROXY` 等代理变量时直接先用 `curl`（Node 的 `fetch` 不读取这些变量）。
 
 在 monopane 仓库内运行时模板优先取仓库内产物（`packages/app/public/viewer-template.html`），缺失时自动执行 viewer 构建并补建 `@monopane/canvas`，无需手动预构建。
 

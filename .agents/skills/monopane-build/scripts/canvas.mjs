@@ -20,7 +20,7 @@
  * 所有命令均可在任意 cwd 下执行；除仓库内的 build 自动构建外，不依赖 monopane 仓库。
  */
 
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -569,35 +569,131 @@ function templateMissingMessage() {
 }
 
 /**
- * 下载 viewer 模板并写入缓存。body 必须包含数据占位标记，校验通过才落盘。
- * 失败（网络错误 / 超时 / 内容异常）时抛出带中文原因的 Error。
+ * 读取代理环境变量的 key。Node 内置 fetch 不认这些变量（除非显式开启 NODE_USE_ENV_PROXY），
+ * 经代理访问 GitHub 的环境下会直接连接超时；curl 则会自动使用它们。
  */
-export async function downloadTemplate({
-  url = DEFAULT_TEMPLATE_URL,
-  cacheFile = getCacheFile(),
-  fetchImpl = globalThis.fetch,
-  timeoutMs = DOWNLOAD_TIMEOUT_MS,
-  log = () => {},
-} = {}) {
+const PROXY_ENV_KEYS = [
+  'HTTPS_PROXY',
+  'https_proxy',
+  'HTTP_PROXY',
+  'http_proxy',
+  'ALL_PROXY',
+  'all_proxy',
+];
+
+/** 是否配置了代理环境变量 */
+export function hasProxyEnv(env = process.env) {
+  return PROXY_ENV_KEYS.some((key) => env[key]?.trim());
+}
+
+/** 把一次下载尝试的异常转成可读原因（undici 的 `fetch failed` 真正的错误码在 cause 里） */
+function describeDownloadError(error, timeoutMs) {
+  if (error?.name === 'AbortError') {
+    return `超过 ${Math.round(timeoutMs / 1000)} 秒超时`;
+  }
+  if (!(error instanceof Error)) return String(error);
+  const cause = typeof error.cause?.code === 'string' ? error.cause.code : undefined;
+  return cause ? `${error.message}（${cause}）` : error.message;
+}
+
+/** 用 Node 内置 fetch 下载并返回正文 */
+async function fetchText(url, timeoutMs, fetchImpl) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let body;
   try {
     const response = await fetchImpl(url, { signal: controller.signal });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
-    body = await response.text();
-  } catch (error) {
-    const reason =
-      error?.name === 'AbortError'
-        ? `超过 ${Math.round(timeoutMs / 1000)} 秒超时`
-        : error instanceof Error
-          ? error.message
-          : String(error);
-    throw new Error(`模板下载失败（${url}）：${reason}`);
+    return await response.text();
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/**
+ * 用系统 curl 下载并返回正文（跟随重定向；瞬时错误自动重试）。
+ * curl 不存在时抛出 code 为 ENOENT 的错误，调用方据此跳过这一路。
+ */
+export function curlText(url, timeoutMs, execFileImpl = execFile) {
+  return new Promise((resolve, reject) => {
+    execFileImpl(
+      'curl',
+      [
+        '--fail',
+        '--silent',
+        '--show-error',
+        '--location',
+        '--connect-timeout',
+        '15',
+        '--max-time',
+        String(Math.max(1, Math.round(timeoutMs / 1000))),
+        '--retry',
+        '2',
+        '--retry-delay',
+        '1',
+        url,
+      ],
+      { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
+      (error, stdout) => {
+        if (error) {
+          const wrapped = new Error(
+            `curl 退出码 ${error.code ?? '?'}：${String(error.message).trim()}`
+          );
+          wrapped.code = error.code;
+          reject(wrapped);
+          return;
+        }
+        resolve(stdout);
+      }
+    );
+  });
+}
+
+/**
+ * 下载 viewer 模板并写入缓存。body 必须包含数据占位标记，校验通过才落盘。
+ * 失败（网络错误 / 超时 / 内容异常）时抛出带中文原因的 Error。
+ *
+ * 两条通路：Node 内置 fetch 与系统 curl，一条失败自动换另一条。
+ *   - 配置了 HTTPS_PROXY 等代理变量、而 Node 未开启 NODE_USE_ENV_PROXY：fetch 不走代理，先用 curl；
+ *   - 其余情况先用 fetch，失败再用 curl（curl 不存在则只有 fetch 一条）。
+ * 测试里注入 fetchImpl 时默认不启用 curl（避免单测发起真实网络请求），需要时显式传 curlImpl。
+ *
+ * @returns 缓存文件路径
+ */
+export async function downloadTemplate({
+  url = DEFAULT_TEMPLATE_URL,
+  cacheFile = getCacheFile(),
+  fetchImpl = globalThis.fetch,
+  curlImpl,
+  timeoutMs = DOWNLOAD_TIMEOUT_MS,
+  env = process.env,
+  log = () => {},
+} = {}) {
+  const useCurl = curlImpl === undefined ? fetchImpl === globalThis.fetch : !!curlImpl;
+  const curlFirst = useCurl && hasProxyEnv(env) && env.NODE_USE_ENV_PROXY !== '1';
+  const attempts = [];
+  const runCurl = () => (curlImpl ? curlImpl(url, timeoutMs) : curlText(url, timeoutMs));
+  if (curlFirst) attempts.push(['curl', runCurl]);
+  attempts.push(['fetch', () => fetchText(url, timeoutMs, fetchImpl)]);
+  if (useCurl && !curlFirst) attempts.push(['curl', runCurl]);
+
+  let body;
+  const failures = [];
+  for (const [name, run] of attempts) {
+    try {
+      body = await run();
+      break;
+    } catch (error) {
+      failures.push(`${name}：${describeDownloadError(error, timeoutMs)}`);
+      // curl 不存在（ENOENT）时记下原因即可，后面的通路照常尝试
+    }
+  }
+  if (body === undefined) {
+    throw new Error(`模板下载失败（${url}）：${failures.join('；')}`);
+  }
+  if (failures.length > 0) {
+    log(`下载通路切换：${failures.join('；')}`);
   }
   if (!body.includes(DATA_PLACEHOLDER)) {
     throw new Error(`下载的内容不是有效的 viewer 模板（缺少占位标记 ${DATA_PLACEHOLDER}）`);
@@ -620,6 +716,7 @@ export async function resolveTemplatePath({
   noDownload = false,
   repoRoot = tryFindRepoRoot(),
   fetchImpl = globalThis.fetch,
+  curlImpl,
   env = process.env,
   log = () => {},
 } = {}) {
@@ -660,7 +757,7 @@ export async function resolveTemplatePath({
   if (offline) return null;
   const url = env.MONOPANE_TEMPLATE_URL?.trim() || DEFAULT_TEMPLATE_URL;
   try {
-    const path = await downloadTemplate({ url, cacheFile, fetchImpl, log });
+    const path = await downloadTemplate({ url, cacheFile, fetchImpl, curlImpl, env, log });
     return { path, source: 'download' };
   } catch (error) {
     log(error instanceof Error ? error.message : String(error));

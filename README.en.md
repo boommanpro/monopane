@@ -77,7 +77,7 @@ mkdir -p ~/.claude/skills
 cp -R /tmp/monopane/.agents/skills/monopane-build ~/.claude/skills/monopane-build
 ```
 
-The skill is self-contained: no `pnpm install`, no dependency on the monopane repo itself. The first build downloads the read-only template (about 4 MB) from the GitHub Release and caches it under `~/.cache/monopane/`; from then on it works offline (`MONOPANE_OFFLINE=1`).
+The skill is self-contained: no `pnpm install`, no dependency on the monopane repo itself. The first build downloads the read-only template (about 4 MB) from the GitHub Release and caches it under `~/.cache/monopane/`; from then on it works offline (`MONOPANE_OFFLINE=1`). Proxy settings such as `HTTPS_PROXY` are picked up automatically.
 
 Then, in any project, tell the agent:
 

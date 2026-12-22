@@ -132,7 +132,7 @@ Skill 侧的完整工具链（骨架 → 自动布局 → 校验 → 构建）�
 node .agents/skills/monopane-build/scripts/canvas.mjs <init|layout|validate|build|check> ...
 ```
 
-`canvas.mjs` 是自包含的（只依赖 Node 内置模块），所以整个 `.agents/skills/monopane-build` 目录可以单独复制给编码 Agent 使用，不需要 clone 本仓库。它按以下顺序找只读模板：`--template` → 环境变量 `MONOPANE_TEMPLATE` → 仓库内的 `packages/app/public/viewer-template.html` → 缓存 `~/.cache/monopane/viewer-template.html`（`XDG_CACHE_HOME` 优先）→ 从 GitHub Release 下载（`MONOPANE_TEMPLATE_URL` 可换地址，`--no-download` / `MONOPANE_OFFLINE=1` 禁止下载）。
+`canvas.mjs` 是自包含的（只依赖 Node 内置模块），所以整个 `.agents/skills/monopane-build` 目录可以单独复制给编码 Agent 使用，不需要 clone 本仓库。它按以下顺序找只读模板：`--template` → 环境变量 `MONOPANE_TEMPLATE` → 仓库内的 `packages/app/public/viewer-template.html` → 缓存 `~/.cache/monopane/viewer-template.html`（`XDG_CACHE_HOME` 优先）→ 从 GitHub Release 下载（`MONOPANE_TEMPLATE_URL` 可换地址，`--no-download` / `MONOPANE_OFFLINE=1` 禁止下载）。下载先用 Node 内置 `fetch`，失败回退到系统 `curl`；配置了 `HTTPS_PROXY` 等代理变量而 Node 未开启 `NODE_USE_ENV_PROXY` 时反过来先用 `curl`，因为内置 `fetch` 不读取这些变量。
 
 ## 版本与发布
 

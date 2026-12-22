@@ -26,8 +26,10 @@ import {
   COL_WIDTH,
   DEFAULT_TEMPLATE_URL,
   ROW_HEIGHT,
+  curlText,
   downloadTemplate,
   getCacheFile,
+  hasProxyEnv,
   resolveTemplatePath,
   tryFindRepoRoot,
 } from './canvas.mjs';
@@ -255,6 +257,165 @@ test('downloadTemplate：注入假 fetch，下载成功即缓存；带 60 秒超
     }),
     /超时/
   );
+});
+
+test('downloadTemplate：fetch 失败自动改用 curl；错误原因带上底层错误码', async () => {
+  const base = join(TMP_ROOT, 'download-fallback');
+  const logs = [];
+  // undici 的网络错误：message 只有 `fetch failed`，真正原因在 cause.code
+  const fetchFailed = new TypeError('fetch failed');
+  fetchFailed.cause = { code: 'UND_ERR_CONNECT_TIMEOUT' };
+  const calls = [];
+  const cacheFile = join(base, 'cache', 'monopane', 'viewer-template.html');
+  const cached = await downloadTemplate({
+    cacheFile,
+    env: {},
+    log: (message) => logs.push(message),
+    fetchImpl: async (url) => {
+      calls.push(`fetch ${url}`);
+      throw fetchFailed;
+    },
+    curlImpl: async (url, timeoutMs) => {
+      calls.push(`curl ${url} ${timeoutMs}`);
+      return FAKE_TEMPLATE();
+    },
+  });
+  assert.equal(cached, cacheFile);
+  assert.ok(readFileSync(cacheFile, 'utf8').includes(DATA_PLACEHOLDER));
+  assert.equal(calls.length, 2, 'fetch 失败后应再试一次 curl');
+  assert.ok(
+    logs.some((line) => line.includes('UND_ERR_CONNECT_TIMEOUT')),
+    '日志里应有底层错误码'
+  );
+
+  // 两条通路都失败 → 报错里带上各自的原因
+  await assert.rejects(
+    downloadTemplate({
+      cacheFile: join(base, 'both-fail.html'),
+      env: {},
+      fetchImpl: async () => {
+        const error = new TypeError('fetch failed');
+        error.cause = { code: 'ECONNREFUSED' };
+        throw error;
+      },
+      curlImpl: async () => {
+        throw new Error('curl 退出码 7：Failed to connect');
+      },
+    }),
+    /ECONNREFUSED.*退出码 7/
+  );
+
+  // 注入 fetchImpl 而没有注入 curlImpl：不启用 curl（单测不得发起真实网络请求）
+  const onlyFetch = [];
+  await assert.rejects(
+    downloadTemplate({
+      cacheFile: join(base, 'fetch-only.html'),
+      env: { HTTPS_PROXY: 'http://127.0.0.1:7897' },
+      fetchImpl: async () => {
+        onlyFetch.push('fetch');
+        throw new Error('ECONNREFUSED');
+      },
+    }),
+    /ECONNREFUSED/
+  );
+  assert.deepEqual(onlyFetch, ['fetch']);
+});
+
+test('downloadTemplate：配置了代理环境变量时先用 curl（Node 内置 fetch 不走代理）', async () => {
+  const base = join(TMP_ROOT, 'download-proxy');
+  const calls = [];
+  const options = {
+    cacheFile: join(base, 'cache', 'monopane', 'viewer-template.html'),
+    fetchImpl: async () => {
+      calls.push('fetch');
+      return { ok: true, status: 200, text: async () => FAKE_TEMPLATE() };
+    },
+    curlImpl: async () => {
+      calls.push('curl');
+      return FAKE_TEMPLATE();
+    },
+  };
+  await downloadTemplate({ ...options, cacheFile: join(base, 'a.html'), env: {} });
+  assert.deepEqual(calls, ['fetch'], '没有代理变量时先用 fetch，成功后不再试 curl');
+
+  calls.length = 0;
+  await downloadTemplate({
+    ...options,
+    cacheFile: join(base, 'b.html'),
+    env: { https_proxy: 'http://127.0.0.1:7897' },
+  });
+  assert.deepEqual(calls, ['curl'], '有代理变量时先用 curl');
+
+  calls.length = 0;
+  await downloadTemplate({
+    ...options,
+    cacheFile: join(base, 'c.html'),
+    env: { https_proxy: 'http://127.0.0.1:7897', NODE_USE_ENV_PROXY: '1' },
+  });
+  assert.deepEqual(
+    calls,
+    ['fetch'],
+    'Node 已开启 NODE_USE_ENV_PROXY 时 fetch 自身会走代理，仍然先用 fetch'
+  );
+});
+
+test('curlText：跟随重定向、带超时；curl 不存在时保留 ENOENT 供调用方跳过', async () => {
+  let seenArgs;
+  const body = await curlText(
+    'https://example.com/t.html',
+    60_000,
+    (file, args, _options, done) => {
+      assert.equal(file, 'curl');
+      seenArgs = args;
+      done(null, '<html>ok</html>');
+    }
+  );
+  assert.equal(body, '<html>ok</html>');
+  for (const flag of ['--fail', '--location', '--max-time', '60', '--connect-timeout', '15']) {
+    assert.ok(seenArgs.includes(flag), `curl 参数应包含 ${flag}`);
+  }
+  assert.equal(seenArgs.at(-1), 'https://example.com/t.html');
+
+  await assert.rejects(
+    curlText('https://example.com/t.html', 60_000, (_file, _args, _options, done) => {
+      const error = new Error('spawn curl ENOENT');
+      error.code = 'ENOENT';
+      done(error, '');
+    }),
+    (error) => error.code === 'ENOENT' && /ENOENT/.test(error.message)
+  );
+
+  // curl 不存在 → downloadTemplate 只剩 fetch 一条通路
+  const onlyFetch = [];
+  await downloadTemplate({
+    cacheFile: join(TMP_ROOT, 'download-nocurl', 'monopane', 'viewer-template.html'),
+    env: { HTTPS_PROXY: 'http://127.0.0.1:7897' },
+    fetchImpl: async () => {
+      onlyFetch.push('fetch');
+      return { ok: true, status: 200, text: async () => FAKE_TEMPLATE() };
+    },
+    curlImpl: async () => {
+      const error = new Error('spawn curl ENOENT');
+      error.code = 'ENOENT';
+      throw error;
+    },
+  });
+  assert.deepEqual(onlyFetch, ['fetch']);
+});
+
+test('hasProxyEnv：识别大小写两种写法，空白值不算', () => {
+  assert.equal(hasProxyEnv({}), false);
+  assert.equal(hasProxyEnv({ HTTPS_PROXY: '   ' }), false);
+  for (const key of [
+    'HTTPS_PROXY',
+    'https_proxy',
+    'HTTP_PROXY',
+    'http_proxy',
+    'ALL_PROXY',
+    'all_proxy',
+  ]) {
+    assert.equal(hasProxyEnv({ [key]: 'http://127.0.0.1:7897' }), true, key);
+  }
 });
 
 test('模板解析：下载成功 → 写缓存并返回 download', async () => {
