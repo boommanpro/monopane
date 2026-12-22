@@ -4,10 +4,11 @@
 
 ## 当前策略
 
-`@monopane/*` 各包均为 `private`，**不会发布到 npm**。changesets 在这里只承担两件事：
+`@monopane/*` 各包均为 `private`，**不会发布到 npm**。changesets 在这里承担三件事：
 
 1. 记录每次改动的版本意图（major / minor / patch）；
-2. 通过 `pnpm version-packages` 汇总生成各包的 `CHANGELOG.md`。
+2. 通过 `pnpm version-packages` 汇总生成各包的 `CHANGELOG.md` 并升版本号（`@monopane/*` 是固定组，始终同版本）；
+3. 驱动 GitHub Release：推送到 `main` 后，[release.yml](../.github/workflows/release.yml) 消费 changeset，并在没有待消费的 changeset 时按 `CHANGELOG.md` 创建 `v<版本号>` Release，同时上传 `viewer-template.html`（脱离仓库使用 monopane-build Skill 时下载的就是它）。
 
 ## 常用命令
 
