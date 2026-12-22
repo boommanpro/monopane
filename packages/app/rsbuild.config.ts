@@ -25,6 +25,21 @@ const assetPrefix = process.env.ASSET_PREFIX?.trim() || '/';
  */
 const viewerAssetPrefix = assetPrefix === '/' ? '/' : `${assetPrefix.replace(/\/?$/, '/')}viewer/`;
 
+/**
+ * SEO / 分享元信息：GitHub Pages 项目站点的线上地址（og:url 等使用绝对 URL）
+ */
+const SITE_BASE_URL = 'https://boommanpro.github.io/monopane';
+
+/** 品牌标题：viewer 入口额外标注只读预览 */
+const BRAND_TITLE = isViewer ? 'monopane · 项目文档画布 · 只读预览' : 'monopane · 项目文档画布';
+
+/** 页面描述（<meta name="description"> / og:description / twitter:description 共用） */
+const META_DESCRIPTION =
+  '把代码仓库、网站或产品文档解析成一张项目文档画布：数据库、架构、代码流程、运行逻辑、时序图与数据流图，浏览器内编辑、只读预览与离线分享。';
+
+/** og:url：编辑器部署在站点根，viewer 部署在 viewer/ 子路径 */
+const PAGE_URL = isViewer ? `${SITE_BASE_URL}/viewer/` : `${SITE_BASE_URL}/`;
+
 export default defineConfig({
   plugins: [pluginReact(), pluginLess()],
   source: {
@@ -39,11 +54,25 @@ export default defineConfig({
     },
   },
   html: {
-    title: isViewer ? '项目文档画布（预览）' : '项目文档画布',
+    /**
+     * 页面模板：lang/description/OG/Twitter meta/favicon 都在这个文件里，
+     * 占位符经 templateParameters 按入口注入
+     */
+    template: './index.html',
     /**
      * 单文件产物：模板生成脚本需要按固定文件名定位 JS / CSS
      */
     ...(isViewer ? { inject: 'body' as const } : {}),
+    /**
+     * 模板占位符（见 index.html）：构建期替换为纯静态 meta 标签，
+     * 不影响 viewer 模板生成脚本对产物 HTML 的内联处理
+     */
+    templateParameters: (defaultParameters: Record<string, unknown>) => ({
+      ...defaultParameters,
+      htmlTitle: BRAND_TITLE,
+      metaDescription: META_DESCRIPTION,
+      pageUrl: PAGE_URL,
+    }),
   },
   output: isViewer
     ? {

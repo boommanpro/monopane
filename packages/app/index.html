@@ -4,7 +4,21 @@
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>项目文档画布</title>
+    <!-- 标题 / 描述 / 页面地址由 rsbuild.config.ts 的 templateParameters 按入口（编辑器 / viewer）注入 -->
+    <title><%= htmlTitle %></title>
+    <meta name="description" content="<%= metaDescription %>" />
+    <meta name="theme-color" content="#ffffff" />
+    <!-- 相对路径的 favicon：/monopane/ 前缀站点与导出的离线单体 HTML 下均可命中 -->
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="<%= htmlTitle %>" />
+    <meta property="og:description" content="<%= metaDescription %>" />
+    <meta property="og:url" content="<%= pageUrl %>" />
+    <meta property="og:image" content="https://boommanpro.github.io/monopane/og-cover.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="<%= htmlTitle %>" />
+    <meta name="twitter:description" content="<%= metaDescription %>" />
+    <meta name="twitter:image" content="https://boommanpro.github.io/monopane/og-cover.png" />
   </head>
   <body>
     <div id="root"></div>
