@@ -11,12 +11,14 @@ import { SelectAllShortcut } from './select-all';
 import { PasteShortcut } from './paste';
 import { ExpandShortcut } from './expand';
 import { DeleteShortcut } from './delete';
+import { CutShortcut } from './cut';
 import { CopyShortcut } from './copy';
 import { CollapseShortcut } from './collapse';
 
 export function shortcuts(shortcutsRegistry: ShortcutsRegistry, ctx: FreeLayoutPluginContext) {
   shortcutsRegistry.addHandlers(
     new CopyShortcut(ctx),
+    new CutShortcut(ctx),
     new PasteShortcut(ctx),
     new SelectAllShortcut(ctx),
     new CollapseShortcut(ctx),

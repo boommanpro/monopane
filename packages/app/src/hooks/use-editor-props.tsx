@@ -2,7 +2,7 @@
  * 编辑器配置中心
  */
 
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { CanvasNodeType } from '@monopane/canvas';
 
@@ -13,6 +13,7 @@ import { createFreeSnapPlugin } from '@flowgram.ai/free-snap-plugin';
 import { createFreeNodePanelPlugin } from '@flowgram.ai/free-node-panel-plugin';
 import { createFreeLinesPlugin, LineRenderProps } from '@flowgram.ai/free-lines-plugin';
 import {
+  FreeLayoutPluginContext,
   FreeLayoutProps,
   WorkflowNodeEntity,
   WorkflowSelectService,
@@ -21,7 +22,12 @@ import { createFreeGroupPlugin } from '@flowgram.ai/free-group-plugin';
 import { createContainerNodePlugin } from '@flowgram.ai/free-container-plugin';
 import { createDownloadPlugin } from '@flowgram.ai/export-plugin';
 
-import { canContainNode, onDragLineEnd } from '../utils';
+import {
+  normalizeSafeAreaInsets,
+  setSafeAreaInsets,
+  type SafeAreaInsets,
+} from '../utils/safe-area-view';
+import { applySafeAreaView, canContainNode, onDragLineEnd, READING_FLOOR_ZOOM } from '../utils';
 import { FlowNodeRegistry, FlowDocumentJSON } from '../typings';
 import { useTheme } from '../theme';
 import { simulationService } from '../simulation';
@@ -31,11 +37,11 @@ import {
   refreshEdgeSemanticColors,
 } from '../services/line-style-service';
 import { canvasReadyStore } from '../services/canvas-ready-store';
-import { CustomService, ValidateService } from '../services';
+import { ValidateService } from '../services';
 import { createContextMenuPlugin, createPanelManagerPlugin } from '../plugins';
 import { timestampedFilename } from '../export/download';
 import { exploreService, findNodeById } from '../explore/service';
-import { saveCanvasDocument } from '../data/storage';
+import { registerCanvasSaveFlush, saveCanvasDocument } from '../data/storage';
 import { SelectorBoxPopover } from '../components/selector-box-popover';
 import {
   BaseNode,
@@ -54,11 +60,16 @@ const LineInsideRender = (props: LineRenderProps) => (
   </>
 );
 
+/** 自动暂存的防抖延迟：合并短时间内的连续编辑，避免每次变更都写 localStorage */
+const AUTOSAVE_DEBOUNCE_MS = 1000;
+
 export interface EditorPropsOptions {
   /** 只读模式（只读预览 / 单体 HTML viewer） */
   readonly?: boolean;
   /** 底部工具条内容：编辑器与只读预览使用不同的工具条 */
   layerChildren?: ReactNode;
+  /** 浮动 UI 遮挡范围（初始定位 / FitView 避让），缺省为编辑器布局的默认值 */
+  safeInsets?: Partial<SafeAreaInsets>;
 }
 
 export function useEditorProps(
@@ -66,9 +77,63 @@ export function useEditorProps(
   nodeRegistries: FlowNodeRegistry[],
   options: EditorPropsOptions = {}
 ): FreeLayoutProps {
-  const { readonly = false, layerChildren } = options;
+  const { readonly = false, layerChildren, safeInsets } = options;
   // 主题预设的快照引用会随切换变化，使小地图等内联色随主题更新
   const themeSnapshot = useTheme();
+
+  // 安全区随入口解析（viewer 顶部是标题栏，遮挡比编辑器小），并登记给 FitView 等工具条工具
+  const resolvedSafeInsets = useMemo(() => normalizeSafeAreaInsets(safeInsets), [safeInsets]);
+  useEffect(() => {
+    setSafeAreaInsets(resolvedSafeInsets);
+  }, [resolvedSafeInsets]);
+
+  /**
+   * 自动暂存的防抖保存器：回调只依赖模块级单例（areaViewStore / storage）与入参 ctx，
+   * 组件生命周期内创建一次即可，避免 props 重建时丢掉排队中的暂存
+   */
+  const debouncedSave = useMemo(
+    () =>
+      debounce((ctx: FreeLayoutPluginContext) => {
+        if (ctx.document.disposed) return;
+        if (!areaViewStore.isCurrentDocument(ctx.document)) return;
+        const full = areaViewStore.mergeCurrentView(ctx.document.toJSON() as FlowDocumentJSON);
+        saveCanvasDocument(full);
+        // 新增连线补充语义分色（幂等：已锁定的连线重复赋值无副作用）
+        refreshEdgeSemanticColors(ctx);
+      }, AUTOSAVE_DEBOUNCE_MS),
+    []
+  );
+
+  // 稳定 ref 始终指向最新一次创建的 flush，页面隐藏 / 替换文档时经注册表兜底落盘
+  const saveFlushRef = useRef(debouncedSave.flush);
+  useEffect(() => {
+    saveFlushRef.current = debouncedSave.flush;
+    return () => {
+      // 卸载（或未来依赖变化重建）时丢掉排队中的暂存，避免写到已切换的文档
+      debouncedSave.cancel();
+    };
+  }, [debouncedSave]);
+
+  // 页面关闭 / 隐藏前立即落盘：监听只注册一次，卸载时解绑并注销注册表
+  useEffect(() => {
+    registerCanvasSaveFlush(() => saveFlushRef.current());
+    const flush = () => saveFlushRef.current();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flush();
+      }
+    };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      registerCanvasSaveFlush(null);
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
   return useMemo<FreeLayoutProps>(
     () => ({
       background: true,
@@ -171,14 +236,7 @@ export function useEditorProps(
        * 内容变化：先合并当前视图回完整文档，再防抖自动暂存。
        * 只认当前挂载画布的事件，避免切换 tab 后旧画布的延迟回调污染完整文档。
        */
-      onContentChange: debounce((ctx) => {
-        if (ctx.document.disposed) return;
-        if (!areaViewStore.isCurrentDocument(ctx.document)) return;
-        const full = areaViewStore.mergeCurrentView(ctx.document.toJSON() as FlowDocumentJSON);
-        saveCanvasDocument(full);
-        // 新增连线补充语义分色（幂等：已锁定的连线重复赋值无副作用）
-        refreshEdgeSemanticColors(ctx);
-      }, 1000),
+      onContentChange: debouncedSave,
       /**
        * 流动线：模拟执行器或探索演示模式决定
        */
@@ -186,46 +244,38 @@ export function useEditorProps(
         exploreService.isFlowingLine(line) || simulationService.isFlowingLine(line),
       shortcuts,
       onBind: ({ bind }) => {
-        bind(CustomService).toSelf().inSingletonScope();
         bind(ValidateService).toSelf().inSingletonScope();
       },
       /**
-       * 首次渲染完成后：登记当前画布 document（供暂存归属校验），对齐视口，
+       * 首次渲染完成后：登记当前画布 document（供暂存归属校验），按安全区对齐视口，
        * 应用连线语义分色，并解析深链 hash（#node-<id> / #focus=<id>）定位聚焦节点
        */
       onAllLayersRendered(ctx) {
         areaViewStore.attachDocument(ctx.document);
-        ctx.tools.fitView(false);
-        // 阅读档下限：流程区横向较长，fitView 会缩到文字不可读；
-        // 缩放低于 0.55 时改用 0.6，并把入口节点（flow-start / 最左节点）滚到视口中心
-        if ((ctx.playground.config.zoom ?? 1) < 0.55) {
-          const configAny = ctx.playground.config as unknown as {
-            updateZoom?: (zoom: number, easing?: boolean) => void;
-          };
-          configAny.updateZoom?.(0.6, false);
-          const nodes = ctx.document.getAllNodes();
-          const entry =
-            nodes.find((node) => node.flowNodeType === 'flow-start') ??
-            nodes
-              .slice()
-              .sort((a, b) => (a.transform.bounds?.x ?? 0) - (b.transform.bounds?.x ?? 0))[0];
-          if (entry) {
-            void ctx.playground.scrollToView({ entities: [entry], scrollToCenter: true });
-          }
-        }
+        // 语义分色与画布就绪信号不依赖视口，先行执行
         attachEdgeSemanticColors(ctx);
         canvasReadyStore.bump();
-        const match = window.location.hash.match(/^#(?:node-|focus=)(.+)$/);
-        if (!match) {
-          return;
-        }
-        const nodeId = decodeURIComponent(match[1]);
-        const node = findNodeById(ctx, nodeId);
-        if (!node) {
-          return;
-        }
-        void ctx.get(WorkflowSelectService).selectNodeAndScrollToView(node);
-        exploreService.focus(ctx, nodeId, 'downstream');
+        /** 深链定位：在安全区定位完成后执行，避免初始滚动覆盖聚焦节点 */
+        const focusFromHash = () => {
+          const match = window.location.hash.match(/^#(?:node-|focus=)(.+)$/);
+          if (!match) {
+            return;
+          }
+          const nodeId = decodeURIComponent(match[1]);
+          const node = findNodeById(ctx, nodeId);
+          if (!node) {
+            return;
+          }
+          void ctx.get(WorkflowSelectService).selectNodeAndScrollToView(node);
+          exploreService.focus(ctx, nodeId, 'downstream');
+        };
+        // 先按安全区（顶部区域 Tab / 工具栏、底部图例的遮挡）完成初始定位，
+        // 再做深链滚动；定位失败（空画布等）也不阻塞深链。
+        // 初始定位带阅读档下限：内容放不进安全区时不无限缩小，改用可读的缩放并对齐左上角
+        void applySafeAreaView(ctx, resolvedSafeInsets, { minZoom: READING_FLOOR_ZOOM }).then(
+          focusFromHash,
+          focusFromHash
+        );
       },
       i18n: {
         locale: navigator.language,
@@ -302,6 +352,14 @@ export function useEditorProps(
         createPanelManagerPlugin({ layerChildren }),
       ],
     }),
-    [initialData, nodeRegistries, readonly, layerChildren, themeSnapshot]
+    [
+      initialData,
+      nodeRegistries,
+      readonly,
+      layerChildren,
+      themeSnapshot,
+      debouncedSave,
+      resolvedSafeInsets,
+    ]
   );
 }

@@ -13,15 +13,17 @@ import { Tooltip } from '@douyinfe/semi-ui';
 
 import { exploreService } from '../../explore/service';
 
-const Button = styled.div<{ $active: boolean }>`
+const Button = styled.button<{ $active: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
   height: 32px;
   padding: 0 10px;
   margin: 0 2px;
+  border: none;
   border-radius: 6px;
   font-size: 12px;
+  font-family: inherit;
   cursor: pointer;
   user-select: none;
   color: ${(props) => (props.$active ? 'var(--g-workflow-line-color-default)' : 'inherit')};
@@ -29,6 +31,11 @@ const Button = styled.div<{ $active: boolean }>`
 
   &:hover {
     background-color: var(--semi-color-fill-0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--g-workflow-line-color-default, #4d53e8);
+    outline-offset: 1px;
   }
 `;
 
@@ -49,7 +56,7 @@ export const MainPathToggle = () => {
 
   return (
     <Tooltip content="主路径：高亮从入口到完成的快乐路径（再点关闭）" position="top">
-      <Button $active={active} onClick={toggle} role="button" aria-pressed={active}>
+      <Button type="button" $active={active} onClick={toggle} aria-pressed={active} title="主路径">
         主路径
       </Button>
     </Tooltip>

@@ -16,8 +16,16 @@
   height: 32px;
   padding: 8px 12px;
 
+  background-color: transparent;
   border: 1px solid rgba(29, 28, 35, 8%);
   border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+
+  &:focus-visible {
+    outline: 2px solid rgba(77, 83, 232, 100%);
+    outline-offset: 1px;
+  }
 
   &-icon {
     height: 20px;

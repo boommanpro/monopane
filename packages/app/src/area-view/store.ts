@@ -26,6 +26,8 @@ import {
   type CanvasDocumentJSON,
 } from '@monopane/canvas';
 
+import { flushCanvasSave } from '../data/storage';
+
 /** tab 展示信息 */
 export interface AreaTabInfo {
   key: string;
@@ -111,6 +113,8 @@ export class AreaViewStore {
    * @param preferredAreaId 优先展示的区域 id（来自 URL path），无内容或缺失时回退到首个区域
    */
   public resetWith(full: CanvasDocumentJSON, preferredAreaId?: string): CanvasDocumentJSON {
+    // 画布即将整体替换：先把防抖中的自动暂存落盘，避免最后一瞬的编辑被旧内容覆盖
+    flushCanvasSave();
     this.full = full;
     const areas = listAreaSummaries(full);
     if (areas.length > 0) {
@@ -157,6 +161,9 @@ export class AreaViewStore {
     if (target === this.snapshot.activeKey) {
       return null;
     }
+    // 切换前先把防抖中的自动暂存落盘（调用方传入的 editorDoc 已是最新内容，
+    // 这里补的是 localStorage 侧的持久化，避免意外刷新丢最后一瞬的编辑）
+    flushCanvasSave();
     // 先把当前视图合并回完整文档
     this.full =
       this.mode.kind === 'area'

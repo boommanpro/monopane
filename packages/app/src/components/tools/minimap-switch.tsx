@@ -18,6 +18,8 @@ export const MinimapSwitch = (props: {
       <IconButton
         type="tertiary"
         theme="borderless"
+        aria-label="小地图"
+        aria-pressed={minimapVisible}
         icon={<UIIconMinimap visible={minimapVisible} />}
         onClick={() => setMinimapVisible(!minimapVisible)}
       />

@@ -38,7 +38,16 @@ const InteractiveItem: React.FC<{
 }> = ({ title, subTitle, icon, onChange, value, selected }) => (
   <div
     className={`mouse-pad-option ${selected ? 'mouse-pad-option-selected' : ''}`}
+    role="button"
+    tabIndex={0}
+    aria-pressed={selected}
     onClick={() => onChange(value)}
+    onKeyDown={(event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onChange(value);
+      }
+    }}
   >
     <div className={`mouse-pad-option-icon ${selected ? 'mouse-pad-option-icon-selected' : ''}`}>
       {icon}
@@ -61,7 +70,7 @@ const InteractiveItem: React.FC<{
 );
 
 export const MousePadSelector: React.FC<
-  MousePadSelectorProps & React.RefAttributes<HTMLDivElement>
+  MousePadSelectorProps & React.RefAttributes<HTMLButtonElement>
 > = ({ value, onChange, onPopupVisibleChange, containerStyle, iconStyle, arrowStyle }) => {
   const isMouse = value === InteractiveType.Mouse;
   const [visible, setVisible] = useState(false);
@@ -106,17 +115,22 @@ export const MousePadSelector: React.FC<
         </div>
       }
     >
-      <div
+      <button
+        type="button"
         className={`ui-mouse-pad-selector ${visible ? 'ui-mouse-pad-selector-active' : ''}`}
+        style={containerStyle}
+        aria-label={`Interaction mode: ${isMouse ? 'Mouse-Friendly' : 'Touchpad-Friendly'}`}
+        aria-haspopup="dialog"
+        aria-expanded={visible}
+        title="Interaction mode"
         onClick={() => {
           setVisible(!visible);
         }}
-        style={containerStyle}
       >
         <div className={'ui-mouse-pad-selector-icon'} style={iconStyle}>
           {isMouse ? <IconMouseTool /> : <IconPadTool />}
         </div>
-      </div>
+      </button>
     </Popover>
   );
 };

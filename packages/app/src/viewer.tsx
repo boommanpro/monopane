@@ -15,6 +15,7 @@ import { EditorRenderer, FreeLayoutEditorProvider } from '@flowgram.ai/free-layo
 
 import '@flowgram.ai/free-layout-editor/index.css';
 import './styles/index.css';
+import { VIEWER_SAFE_AREA_INSETS } from './utils/safe-area-view';
 import type { FlowDocumentJSON } from './typings';
 import { ViewerTools } from './toolbar/viewer-tools';
 import { themeStore } from './theme';
@@ -49,6 +50,8 @@ export const Viewer = () => {
   const editorProps = useEditorProps(viewData, nodeRegistries, {
     readonly: true,
     layerChildren: <ViewerTools />,
+    // viewer 的浮动 UI 更矮：顶部 48px 标题栏（含余量 64px），底部工具条约 72px
+    safeInsets: VIEWER_SAFE_AREA_INSETS,
   });
 
   // 顶部标题栏：活跃区域名 + 当前视图规模

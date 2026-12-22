@@ -35,13 +35,21 @@ export const ToolSection = styled.div`
   pointer-events: auto;
 `;
 
-export const SelectZoom = styled.span`
+export const SelectZoom = styled.button`
   padding: 4px;
   border-radius: 8px;
   border: 1px solid rgba(68, 83, 130, 0.25);
   font-size: 12px;
+  font-family: inherit;
+  color: inherit;
   width: 50px;
   cursor: pointer;
+  background-color: transparent;
+
+  &:focus-visible {
+    outline: 2px solid var(--g-workflow-line-color-default, #4d53e8);
+    outline-offset: 1px;
+  }
 `;
 
 export const MinimapContainer = styled.div`

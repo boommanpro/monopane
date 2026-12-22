@@ -40,7 +40,16 @@ export const ZoomSelect = () => {
         </Dropdown.Menu>
       }
     >
-      <SelectZoom onClick={() => openDropDown(true)}>{Math.floor(tools.zoom * 100)}%</SelectZoom>
+      <SelectZoom
+        type="button"
+        aria-label="缩放级别（展开缩放菜单）"
+        aria-haspopup="menu"
+        aria-expanded={dropDownVisible}
+        title="缩放级别"
+        onClick={() => openDropDown(true)}
+      >
+        {Math.floor(tools.zoom * 100)}%
+      </SelectZoom>
     </Dropdown>
   );
 };

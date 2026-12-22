@@ -15,6 +15,12 @@ import { AREA_ICON } from '../../assets/node-icons';
 
 let index = 0;
 
+/**
+ * 容器内边距：外框比子节点区域多出的一圈（世界坐标），
+ * 区域标题栏与「阶段」轴画在上边这一条里。安全区适配视图时要把这一圈算进内容范围
+ */
+export const GROUP_PADDING = { top: 60, bottom: 40, left: 40, right: 40 } as const;
+
 export const GroupNodeRegistry: FlowNodeRegistry = {
   type: FlowNodeBaseType.GROUP,
   info: {
@@ -31,12 +37,7 @@ export const GroupNodeRegistry: FlowNodeRegistry = {
       width: 1000,
       height: 700,
     },
-    padding: () => ({
-      top: 60,
-      bottom: 40,
-      left: 40,
-      right: 40,
-    }),
+    padding: () => ({ ...GROUP_PADDING }),
     selectable(node: WorkflowNodeEntity, mousePos?: PositionSchema): boolean {
       if (!mousePos) {
         return true;

@@ -54,6 +54,9 @@ export class CanvasSimulationService {
   /** 尚未执行完成的节点数，归零代表整轮模拟结束 */
   private pending = 0;
 
+  /** 待执行的线条全局刷新帧（rAF），null 表示当前没有排队 */
+  private refreshFrame: number | null = null;
+
   public subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => {
@@ -109,6 +112,8 @@ export class CanvasSimulationService {
     this.pending = 0;
     this.snapshot = { running: true, statuses: {} };
     this.emit();
+    // 开跑一次全局刷新，清掉上一轮残留的流动线样式
+    this.requestLineRefresh();
 
     starts.forEach((start, index) => {
       this.visit(start.id, undefined, index * 180, nodesById, outEdges);
@@ -120,6 +125,9 @@ export class CanvasSimulationService {
   /** 停止执行，保留当前状态 */
   public stop(): void {
     this.clearTimers();
+    // stop 不改动流动线集合，但要把已排队的刷新立即落到画布上，
+    // 保证停止前刚标记的流动线着色与旧实现（同步刷新）一致
+    this.flushLineRefresh();
     this.snapshot = { running: false, statuses: { ...this.snapshot.statuses } };
     this.emit();
   }
@@ -127,17 +135,24 @@ export class CanvasSimulationService {
   /** 停止并清空所有状态 */
   public reset(): void {
     this.clearTimers();
+    this.cancelLineRefresh();
+    const hadFlowingLines = this.flowingLineKeys.size > 0;
     this.statuses.clear();
     this.flowingLineKeys.clear();
     this.stepCount = 0;
     this.pending = 0;
     this.snapshot = { running: false, statuses: {} };
     this.emit();
+    // 流动线集合被清空 → 重新排队一次全局刷新取消残留的流动样式
+    if (hadFlowingLines) {
+      this.requestLineRefresh();
+    }
   }
 
   /** 重置后 dispose，用于组件卸载 */
   public dispose(): void {
     this.clearTimers();
+    this.cancelLineRefresh();
     this.listeners.clear();
   }
 
@@ -159,7 +174,12 @@ export class CanvasSimulationService {
           return;
         }
         if (previousNodeId) {
-          this.flowingLineKeys.add(this.lineKey(previousNodeId, nodeId));
+          const key = this.lineKey(previousNodeId, nodeId);
+          if (!this.flowingLineKeys.has(key)) {
+            this.flowingLineKeys.add(key);
+            // 流动线集合发生变化才安排一次线条全局刷新（同帧多次变化合并为一次）
+            this.requestLineRefresh();
+          }
         }
         this.setStatus(nodeId, 'running');
         const hold = STEP_DURATION / this.speed;
@@ -196,9 +216,37 @@ export class CanvasSimulationService {
     this.emit();
   }
 
+  /**
+   * 通知状态订阅者；不再无条件触发线条重绘。
+   * 线条刷新改为仅在流动线集合变化时（见 visit / reset / start）经 rAF 合并执行
+   */
   private emit(): void {
-    this.refreshLines?.();
     this.listeners.forEach((listener) => listener());
+  }
+
+  /** 排队一次线条全局刷新，同一帧内的多次排队合并为一次 forceUpdate */
+  private requestLineRefresh(): void {
+    if (this.refreshFrame !== null) {
+      return;
+    }
+    this.refreshFrame = requestAnimationFrame(() => {
+      this.refreshFrame = null;
+      this.refreshLines?.();
+    });
+  }
+
+  /** 取消排队的刷新帧并立即同步执行一次（用于 stop，保证最后一批着色不丢） */
+  private flushLineRefresh(): void {
+    this.cancelLineRefresh();
+    this.refreshLines?.();
+  }
+
+  /** 取消排队的刷新帧（reset / dispose 用，避免帧回调触及已废弃的画布） */
+  private cancelLineRefresh(): void {
+    if (this.refreshFrame !== null) {
+      cancelAnimationFrame(this.refreshFrame);
+      this.refreshFrame = null;
+    }
   }
 
   private clearTimers(): void {

@@ -56,3 +56,24 @@ export function saveCanvasDocument(document: FlowDocumentJSON): void {
 export function clearCanvasDocument(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
+
+/**
+ * 自动暂存的补存（flush）注册表
+ *
+ * 自动暂存是 1 秒防抖的（见 hooks/use-editor-props），页面关闭 / 隐藏、
+ * 替换文档、切换分区视图前需要立即落盘，否则最后一瞬的编辑会丢失。
+ * 这里用可替换的回调解耦：hook 负责注册最新一次防抖保存器的 flush，
+ * 工具栏 / 分区 store 只管调用，不感知防抖细节。
+ */
+
+let registeredFlush: (() => void) | null = null;
+
+/** 注册 / 注销当前防抖保存器的 flush（传 null 表示注销） */
+export function registerCanvasSaveFlush(flush: (() => void) | null): void {
+  registeredFlush = flush;
+}
+
+/** 立即执行尚未落盘的自动暂存（无注册者时为空操作） */
+export function flushCanvasSave(): void {
+  registeredFlush?.();
+}

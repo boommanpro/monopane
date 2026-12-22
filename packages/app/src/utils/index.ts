@@ -6,3 +6,4 @@
 export { onDragLineEnd } from './on-drag-line-end';
 export { toggleLoopExpanded } from './toggle-loop-expanded';
 export { canContainNode } from './can-contain-node';
+export { applySafeAreaView, SAFE_AREA_MIN_ZOOM, READING_FLOOR_ZOOM } from './apply-safe-area-view';
