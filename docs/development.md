@@ -4,7 +4,7 @@
 
 ## 环境要求
 
-- Node.js >= 20（CI 使用 22）
+- Node.js >= 20（CI 在 20 与 22 上各跑一遍）
 - pnpm（版本由根 `package.json` 的 `packageManager` 锁定，建议 `corepack enable`）
 
 ## 安装与启动
@@ -28,11 +28,11 @@ pnpm dev
 | `pnpm typecheck`                    | 全仓 `tsc --noEmit`                                                                  |
 | `pnpm lint` / `pnpm lint:fix`       | ESLint 检查 / 自动修复                                                               |
 | `pnpm format` / `pnpm format:check` | Prettier 格式化 / 校验                                                               |
-| `pnpm test` / `pnpm test:watch`     | Vitest 单测 / 监听模式                                                               |
+| `pnpm test` / `pnpm test:watch`     | 全部单测：canvas + app（Vitest）与 Skill 脚本（`node --test`）/ canvas 包监听模式    |
 | `pnpm changeset`                    | 记录一条版本变更                                                                     |
 | `pnpm clean`                        | 清理全部构建产物                                                                     |
 
-CI 会依次执行 `format:check` → `lint` → `typecheck` → `test` → `build`，并检查三个构建产物是否齐全。
+CI 会依次执行 `format:check` → `lint` → `typecheck` → `test` → `build`，检查三个构建产物是否齐全，最后用 Skill 脚本把 `examples/monopane-canvas.json` 构建成离线 HTML 并跑一次 `check` 作为冒烟。
 
 ## 项目结构
 
@@ -50,14 +50,16 @@ monopane/
 │   │       ├── area-view.ts          分区视图的切片与合并
 │   │       ├── compare.ts            两份画布文档的结构对比
 │   │       ├── layout-issues.ts      结构问题收集（「画布结构校验」弹窗）
+│   │       ├── messages.ts           canvas 包文案的英文表与 msg() 取词
 │   │       ├── default-canvas.ts     内置示例画布
-│   │       └── __tests__/            不变量断言与 examples/ 回归
+│   │       └── __tests__/            不变量断言、examples/ 回归、契约同步校验
 │   └── app/                          @monopane/app —— React + FlowGram 应用
 │       ├── src/
 │       │   ├── app.tsx               编辑器入口
 │       │   ├── app-viewer.tsx        只读渲染入口
 │       │   ├── editor.tsx            编辑器组件
 │       │   ├── viewer.tsx            只读渲染组件
+│       │   ├── i18n/                 界面文案表（en-US）与 t() 取词
 │       │   ├── nodes/                节点注册与渲染
 │       │   ├── components/           节点面板、侧栏、便签、分组、图例、帮助面板、校验弹窗
 │       │   ├── toolbar/              编辑器工具栏、折叠工具栏、只读工具条
@@ -66,6 +68,7 @@ monopane/
 │       │   ├── simulation/           模拟运行的状态机与 hooks
 │       │   ├── export/               JSON / PNG / SVG / 分享卡片 / 离线 HTML 导出
 │       │   ├── theme/                主题预设与主题 store
+│       │   ├── utils/                安全区适配视图等纯函数
 │       │   ├── data/storage.ts       localStorage 加载与暂存
 │       │   ├── plugins/              右键菜单、面板管理
 │       │   ├── services/             校验、连线样式等自定义服务
@@ -92,7 +95,17 @@ monopane/
 3. `.agents/skills/monopane-build/scripts/` 下的深度校验（validate-canvas.mjs）与画布工具链（canvas.mjs）；
 4. 一条 changeset。
 
-区域契约目前在这几处各有一份（`constants.ts`、`canvas.mjs`、`validate-canvas.mjs`、契约文档），改动时务必逐处核对。
+区域契约在 `constants.ts`、`canvas.mjs`、`validate-canvas.mjs` 与契约文档里各有一份。`packages/canvas/src/__tests__/contract-sync.test.ts` 会在 `pnpm test` 时逐项比对这四处（区域列表、原点、容量、节点类型），漏改任何一处测试都会失败。
+
+## 界面文案与国际化
+
+界面文案以**中文原文为 key**：代码里直接写 `t('搜索节点')`，英文界面查 `packages/app/src/i18n/en-US.ts`，查不到时回落到 canvas 包的 `msg()`，再查不到就原样输出中文——所以漏翻只会表现为「夹杂中文」，不会报错。新增或修改一条文案时：
+
+1. 改调用处的中文原文（带参数时用 `{name}` 占位符，调用处传 `t('已导入 {name}', { name })`）；
+2. 在 `en-US.ts` 里加上同样 key 的英文（canvas 包的校验提示则加在 `packages/canvas/src/messages.ts`）；
+3. `pnpm test`。`i18n.test.ts` 会检查文案表与调用处是否一致：缺键、多余键、占位符对不上都会失败。
+
+语言判定顺序是 `?lang=` > `localStorage['monopane-locale']` > `navigator.language`。文案大多在模块加载期求值（节点注册表、表单元数据都是模块级常量），因此切换语言的做法是「保存偏好 + 重新加载页面」，而不是运行期热切换。
 
 ## 构建产物与离线 HTML
 
@@ -118,6 +131,18 @@ Skill 侧的完整工具链（骨架 → 自动布局 → 校验 → 构建）�
 ```bash
 node .agents/skills/monopane-build/scripts/canvas.mjs <init|layout|validate|build|check> ...
 ```
+
+`canvas.mjs` 是自包含的（只依赖 Node 内置模块），所以整个 `.agents/skills/monopane-build` 目录可以单独复制给编码 Agent 使用，不需要 clone 本仓库。它按以下顺序找只读模板：`--template` → 环境变量 `MONOPANE_TEMPLATE` → 仓库内的 `packages/app/public/viewer-template.html` → 缓存 `~/.cache/monopane/viewer-template.html`（`XDG_CACHE_HOME` 优先）→ 从 GitHub Release 下载（`MONOPANE_TEMPLATE_URL` 可换地址，`--no-download` / `MONOPANE_OFFLINE=1` 禁止下载）。
+
+## 版本与发布
+
+版本由 [changesets](https://changesets.js.org/) 管理，`@monopane/*` 是固定组（app 与 canvas 始终同版本）：
+
+1. 影响行为的改动执行 `pnpm changeset` 记一条，与代码一起提交；
+2. 推送到 `main` 后，[release.yml](../.github/workflows/release.yml) 自动执行 `pnpm changeset version`，把版本号与 `CHANGELOG.md` 以「Version Packages」PR 的形式回写；维护者也可以在本地执行同一条命令后直接提交到 `main`；
+3. 没有待消费的 changeset 时，同一个工作流运行 `scripts/release.mjs`：创建 `v<版本号>` 的 GitHub Release（说明取自 `CHANGELOG.md` 对应小节），并把 `viewer-template.html` 作为资产上传——脱离仓库使用 Skill 时下载的就是这个文件。
+
+本地预览发布说明（不创建 Release）：`node scripts/release.mjs --dry-run`。包目前不发布到 npm。
 
 ## 部署到 GitHub Pages
 
@@ -147,10 +172,10 @@ touch _site/.nojekyll
 | 层       | 选型                                                                                                                 |
 | -------- | -------------------------------------------------------------------------------------------------------------------- |
 | 画布引擎 | [`@flowgram.ai/free-layout-editor`](https://www.npmjs.com/package/@flowgram.ai/free-layout-editor) 1.0.15 及官方插件 |
-| 前端     | React 18、TypeScript 5、styled-components 5、Less                                                                    |
+| 前端     | React 18、TypeScript 5、styled-components 6、Less                                                                    |
 | UI 组件  | [Semi Design](https://semi.design/)（`@douyinfe/semi-ui`）                                                           |
 | 构建     | Rsbuild（Rspack）双入口：`MODE=app` / `MODE=viewer`                                                                  |
 | 领域层   | 纯 TypeScript，零框架依赖                                                                                            |
 | 质量门禁 | Vitest、ESLint 9（flat config）、Prettier                                                                            |
 | 仓库     | pnpm workspaces + changesets                                                                                         |
-| CI / CD  | GitHub Actions（`ci.yml` + `deploy-pages.yml`）                                                                      |
+| CI / CD  | GitHub Actions（`ci.yml` + `deploy-pages.yml` + `release.yml`）                                                      |

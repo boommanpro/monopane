@@ -69,15 +69,15 @@ monopane 把「讲清一个项目」固定成**一张画布、六个区域、一
 准备环境（Node.js >= 20）：
 
 ```bash
-git clone --depth 1 https://github.com/boommanpro/monopane.git
-cd monopane
-pnpm install
+# 拉取仓库只是为了拿到 Skill 目录，拿完即可删除
+git clone --depth 1 https://github.com/boommanpro/monopane.git /tmp/monopane
 
-# 把 Skill 挂到你所用编码 Agent 的技能目录（以 Claude Code 为例）
-# 请用软链而不是复制：Skill 的脚本要用到 monopane 仓库里的构建工具
+# 把 Skill 复制到你所用编码 Agent 的技能目录（以 Claude Code 为例）
 mkdir -p ~/.claude/skills
-ln -s "$(pwd)/.agents/skills/monopane-build" ~/.claude/skills/monopane-build
+cp -R /tmp/monopane/.agents/skills/monopane-build ~/.claude/skills/monopane-build
 ```
+
+Skill 是自包含的：不需要 `pnpm install`，也不依赖 monopane 仓库本身。首次构建会从 GitHub Release 下载只读模板（约 4MB）并缓存到 `~/.cache/monopane/`，之后可离线使用（`MONOPANE_OFFLINE=1`）。
 
 然后在任何项目里对 Agent 说：
 
@@ -102,6 +102,12 @@ ln -s "$(pwd)/.agents/skills/monopane-build" ~/.claude/skills/monopane-build
 
 ```bash
 pnpm --filter @monopane/app build:standalone <canvas.json> [output.html]
+```
+
+只装了 Skill、没有 clone 仓库时也可以直接构建：
+
+```bash
+node ~/.claude/skills/monopane-build/scripts/canvas.mjs build <canvas.json> [output.html]
 ```
 
 ## 一张画布，六个区域
@@ -136,7 +142,8 @@ pnpm --filter @monopane/app build:standalone <canvas.json> [output.html]
 | 流程 | 流程区按连线自动分层：列 = 流程深度，主路径一条直线，分支自动下挂，顶部带「阶段」轴；模拟运行按判断节点的默认分支选路，支持 0.5x / 1x / 2x       |
 | 校验 | 「画布结构校验」列出不符合契约的问题；「导入文档对比」给出两份画布之间节点 / 连线的增删改                                                        |
 | 外观 | 浅色 / 深色 / 深海蓝 / 墨绿四套主题，可跟随系统；连线按语义分色（数据库关系、依赖、控制流各一色），中点标签带同色垫片                            |
-| 编辑 | 自由拖拽、多选、吸附对齐；每种节点都有属性表单；撤销 / 重做；内容自动保存在浏览器，不上传任何服务器                                              |
+| 语言 | 简体中文 / English 两套界面文案，工具栏右上角随时切换；链接加 `?lang=en-US` 可直接指定，离线 HTML 同样支持                                       |
+| 编辑 | 自由拖拽、多选、成组、吸附对齐；每种节点都有属性表单；撤销 / 重做；内容自动保存在浏览器，不上传任何服务器                                        |
 
 四套主题（同一张架构图）：
 
@@ -164,16 +171,17 @@ pnpm --filter @monopane/app build:standalone <canvas.json> [output.html]
 
 macOS 下把 `Ctrl` 换成 `⌘`。应用内按 `?` 可随时查看阅读与编辑指南。
 
-| 操作        | 快捷键                          |
-| ----------- | ------------------------------- |
-| 搜索节点    | `Ctrl + K`                      |
-| 撤销 / 重做 | `Ctrl + Z` / `Ctrl + Shift + Z` |
-| 复制 / 粘贴 | `Ctrl + C` / `Ctrl + V`         |
-| 删除 / 全选 | `Delete` / `Ctrl + A`           |
-| 放大 / 缩小 | `Ctrl + =` / `Ctrl + -`         |
-| 平移画布    | 拖拽空白处 / 触摸板双指         |
-| 缩放画布    | `Ctrl + 滚轮` / 触摸板双指开合  |
-| 帮助面板    | `?`                             |
+| 操作               | 快捷键                               |
+| ------------------ | ------------------------------------ |
+| 搜索节点           | `Ctrl + K`                           |
+| 撤销 / 重做        | `Ctrl + Z` / `Ctrl + Shift + Z`      |
+| 复制 / 剪切 / 粘贴 | `Ctrl + C` / `Ctrl + X` / `Ctrl + V` |
+| 成组 / 解组        | `Ctrl + G` / `Ctrl + Shift + G`      |
+| 删除 / 全选        | `Delete` / `Ctrl + A`                |
+| 放大 / 缩小        | `Ctrl + =` / `Ctrl + -`              |
+| 平移画布           | 拖拽空白处 / 触摸板双指              |
+| 缩放画布           | `Ctrl + 滚轮` / 触摸板双指开合       |
+| 帮助面板           | `?`                                  |
 
 ## 常见问题
 
@@ -190,7 +198,7 @@ macOS 下把 `Ctrl` 换成 `⌘`。应用内按 `?` 可随时查看阅读与编�
 它们是通用画图工具，画什么、怎么画全靠自己定。monopane 固定了「一张画布讲清一个项目」的信息结构，所以产出可以被机器校验、可以被 AI 稳定生成，并且自带搜索、上下游高亮、模拟运行这些「读图」交互，而不只是一张静态图。
 
 **界面只有中文吗？**
-目前是的，暂未提供语言切换。
+不是。界面有简体中文和 English 两套文案，在工具栏右上角的「语言」菜单里切换，也可以在链接后加 `?lang=en-US` 直接指定；选择会保存在当前浏览器里，导出的离线 HTML 同样可以切换。
 
 **想分享给别人，发哪个链接？**
 请导出离线 HTML 后把文件发给对方。在线的 `/viewer/` 页面不携带画布数据，打开只会看到内置示例。
@@ -209,7 +217,6 @@ macOS 下把 `Ctrl` 换成 `⌘`。应用内按 `?` 可随时查看阅读与编�
 
 - 画布数据只存在浏览器 `localStorage`，不跨设备同步；重要产物请导出 JSON 或离线 HTML；
 - 在线只读页不携带画布数据，分享请使用离线 HTML 导出；
-- 界面文案目前仅中文；
 - 连线为贝塞尔曲线，复杂交叉场景下不如正交路由整齐（FlowGram 引擎限制，语义分色已部分缓解可读性问题）；
 - 节点拖拽与端口拉线依赖 `@use-gesture/react`，在无头浏览器下不可靠，需要人工回归验证。
 

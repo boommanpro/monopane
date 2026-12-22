@@ -69,15 +69,15 @@ The bundled [monopane-build](./.agents/skills/monopane-build/SKILL.md) skill tur
 Set it up (Node.js >= 20):
 
 ```bash
-git clone --depth 1 https://github.com/boommanpro/monopane.git
-cd monopane
-pnpm install
+# The clone is only here to fetch the skill directory; delete it afterwards
+git clone --depth 1 https://github.com/boommanpro/monopane.git /tmp/monopane
 
-# Register the skill with your coding agent (Claude Code shown here).
-# Use a symlink rather than a copy: the skill's scripts rely on build tools inside the monopane repo
+# Copy the skill into your coding agent's skills directory (Claude Code shown here)
 mkdir -p ~/.claude/skills
-ln -s "$(pwd)/.agents/skills/monopane-build" ~/.claude/skills/monopane-build
+cp -R /tmp/monopane/.agents/skills/monopane-build ~/.claude/skills/monopane-build
 ```
+
+The skill is self-contained: no `pnpm install`, no dependency on the monopane repo itself. The first build downloads the read-only template (about 4 MB) from the GitHub Release and caches it under `~/.cache/monopane/`; from then on it works offline (`MONOPANE_OFFLINE=1`).
 
 Then, in any project, tell the agent:
 
@@ -102,6 +102,12 @@ You can also build the offline HTML from a canvas JSON on the command line, with
 
 ```bash
 pnpm --filter @monopane/app build:standalone <canvas.json> [output.html]
+```
+
+With only the skill installed and no clone of the repo, this works just as well:
+
+```bash
+node ~/.claude/skills/monopane-build/scripts/canvas.mjs build <canvas.json> [output.html]
 ```
 
 ## One canvas, six areas
@@ -136,7 +142,8 @@ Each area answers one fixed question. Node types and edge semantics are pinned b
 | Flow       | The flow area lays itself out from its edges: column = depth, main path on one straight line, branches hanging below, with a "stage" axis on top; simulation follows each decision's default branch at 0.5x / 1x / 2x |
 | Validation | "Canvas structure check" lists contract violations; "Compare with a document" shows nodes / edges added, removed or changed between two canvases                                                                      |
 | Appearance | Light / dark / ocean / forest themes plus follow-system; edges are coloured by semantics (database relation, dependency, control flow) with matching label backplates                                                 |
-| Editing    | Free dragging, multi-select, snap guides; a property form for every node type; undo / redo; autosaved in your browser, never uploaded to any server                                                                   |
+| Languages  | Full Simplified Chinese and English UI, switchable from the "Language" menu at the top-right of the toolbar; `?lang=en-US` in the URL pins it, and exported offline HTML supports both too                            |
+| Editing    | Free dragging, multi-select, grouping, snap guides; a property form for every node type; undo / redo; autosaved in your browser, never uploaded to any server                                                         |
 
 The four themes, on the same architecture diagram:
 
@@ -164,16 +171,17 @@ The read-only UI (this is what an exported offline HTML looks like: title and si
 
 On macOS, read `Ctrl` as `⌘`. Press `?` inside the app for the reading and editing guide.
 
-| Action        | Keys                                 |
-| ------------- | ------------------------------------ |
-| Search nodes  | `Ctrl + K`                           |
-| Undo / redo   | `Ctrl + Z` / `Ctrl + Shift + Z`      |
-| Copy / paste  | `Ctrl + C` / `Ctrl + V`              |
-| Delete / all  | `Delete` / `Ctrl + A`                |
-| Zoom in / out | `Ctrl + =` / `Ctrl + -`              |
-| Pan           | Drag empty space / two-finger scroll |
-| Zoom canvas   | `Ctrl + scroll` / pinch              |
-| Help panel    | `?`                                  |
+| Action             | Keys                                 |
+| ------------------ | ------------------------------------ |
+| Search nodes       | `Ctrl + K`                           |
+| Undo / redo        | `Ctrl + Z` / `Ctrl + Shift + Z`      |
+| Copy / cut / paste | `Ctrl + C` / `Ctrl + X` / `Ctrl + V` |
+| Group / ungroup    | `Ctrl + G` / `Ctrl + Shift + G`      |
+| Delete / all       | `Delete` / `Ctrl + A`                |
+| Zoom in / out      | `Ctrl + =` / `Ctrl + -`              |
+| Pan                | Drag empty space / two-finger scroll |
+| Zoom canvas        | `Ctrl + scroll` / pinch              |
+| Help panel         | `?`                                  |
 
 ## FAQ
 
@@ -190,7 +198,7 @@ The canvas itself is language-agnostic. The monopane-build skill knows Node / Ty
 Those are general-purpose drawing tools — you decide what to draw and how. monopane fixes the information structure of "one canvas explaining one project", so the output can be validated by machine, generated reliably by AI, and comes with read-the-diagram interactions such as search, upstream / downstream highlighting and simulation, instead of being a static picture.
 
 **Is the UI available in English?**
-Not yet — the interface is Chinese only for now.
+Yes. The UI ships with Simplified Chinese and English text; switch from the "Language" menu at the top-right of the toolbar, or pin it with `?lang=en-US` in the URL. The choice is remembered by your browser, and exported offline HTML can switch too.
 
 **Which link do I send to someone?**
 Export the offline HTML and send the file. The online `/viewer/` page carries no canvas data; it only shows the built-in sample.
@@ -209,7 +217,6 @@ Export the offline HTML and send the file. The online `/viewer/` page carries no
 
 - Canvas data lives in browser `localStorage` and does not sync across devices — export JSON or offline HTML for anything that matters;
 - The online read-only page carries no canvas data; share via offline HTML instead;
-- The UI is Chinese only for now;
 - Edges are Bézier curves, which get messy under heavy crossing compared with orthogonal routing (a FlowGram engine limitation, partly mitigated by semantic colouring);
 - Node dragging and port-to-port connections rely on `@use-gesture/react`, which is unreliable in headless browsers and needs manual regression checks.
 

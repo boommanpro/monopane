@@ -6,7 +6,7 @@
 
 | 依赖    | 版本要求                                     | 说明                                  |
 | ------- | -------------------------------------------- | ------------------------------------- |
-| Node.js | >= 20（CI 使用 22）                          | 根 `package.json` 的 `engines` 已声明 |
+| Node.js | >= 20（CI 在 20 与 22 上各跑一遍）           | 根 `package.json` 的 `engines` 已声明 |
 | pnpm    | 由根 `package.json` 的 `packageManager` 锁定 | 建议通过 `corepack enable` 启用       |
 
 ```bash
@@ -38,7 +38,7 @@ CI 会依次执行以下命令，本地请先自行跑通：
 pnpm format:check   # Prettier
 pnpm lint           # ESLint（可用 pnpm lint:fix 自动修复）
 pnpm typecheck      # tsc --noEmit
-pnpm test           # Vitest
+pnpm test           # Vitest（canvas + app）与 Skill 脚本的 node --test
 pnpm build          # 双入口构建
 ```
 
@@ -47,6 +47,12 @@ pnpm build          # 双入口构建
 1. `packages/canvas/src/__tests__/invariants.ts` 中的布局断言；
 2. `.agents/skills/monopane-build/scripts/` 中的深度校验与画布工具链（validate-canvas.mjs / canvas.mjs）；
 3. 一条 changeset：`pnpm changeset`。
+
+区域与节点类型的契约在以上几处各有一份，`contract-sync.test.ts` 会在 `pnpm test` 时逐项比对，漏改任何一处都会失败。
+
+## 界面文案
+
+界面文案以中文原文为 key，新增或修改时一律写成 `t('中文原文')`，并在 `packages/app/src/i18n/en-US.ts` 里补上对应英文（canvas 包的提示文案对应 `packages/canvas/src/messages.ts`）。`i18n.test.ts` 会检查文案表与调用处是否一致，缺键、多余键、占位符对不上都会让测试失败；不要在界面里直接写不经过 `t()` 的中文字面量。
 
 ## 分支与提交
 
