@@ -24,18 +24,20 @@ export function getDefaultCanvasDocument(): FlowDocumentJSON {
  * 读取画布文档：优先 localStorage 缓存，缓存损坏时回退内置示例
  */
 export function loadCanvasDocument(): FlowDocumentJSON {
+  let cached: string | null = null;
   try {
-    const cached = localStorage.getItem(STORAGE_KEY);
+    cached = localStorage.getItem(STORAGE_KEY);
     if (cached) {
       const result = validateCanvasFile(JSON.parse(cached));
       if (result.ok) {
         return result.document as FlowDocumentJSON;
       }
-      localStorage.removeItem(STORAGE_KEY);
     }
   } catch {
-    localStorage.removeItem(STORAGE_KEY);
+    // 存储不可用或 JSON 解析失败时回退内置示例。
   }
+  // 只有实际读到无效数据才清缓存，读取受限不代表画布损坏。
+  if (cached) clearCanvasDocument();
   return getDefaultCanvasDocument();
 }
 
@@ -54,7 +56,11 @@ export function saveCanvasDocument(document: FlowDocumentJSON): void {
  * 清除本地暂存
  */
 export function clearCanvasDocument(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 浏览器禁止删除时，仍允许在内存中使用画布。
+  }
 }
 
 /**
