@@ -33,6 +33,23 @@ describe('saveCanvasDocument / loadCanvasDocument', () => {
     expect(loadCanvasDocument()).toEqual(SAMPLE_DOC);
   });
 
+  it('浏览器禁止读取时回退内置示例，不尝试删除已有画布', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementationOnce(() => {
+      throw new DOMException('access denied', 'SecurityError');
+    });
+    const removeItem = vi.spyOn(Storage.prototype, 'removeItem');
+    expect(loadCanvasDocument()).toEqual(getDefaultCanvasDocument());
+    expect(removeItem).not.toHaveBeenCalled();
+  });
+
+  it('损坏的缓存无法删除时仍能加载内置示例', () => {
+    localStorage.setItem(STORAGE_KEY, '{oops');
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('access denied', 'SecurityError');
+    });
+    expect(loadCanvasDocument()).toEqual(getDefaultCanvasDocument());
+  });
+
   it('缓存损坏（非法 JSON）时回退内置示例并清掉缓存', () => {
     localStorage.setItem(STORAGE_KEY, '{oops');
     const doc = loadCanvasDocument();

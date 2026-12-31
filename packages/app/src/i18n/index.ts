@@ -53,17 +53,16 @@ export function resolveLocale(env: LocaleEnv): Locale {
 }
 
 /**
- * 纯函数：链接里带了 `?lang=` 时把它改成新语言，保证刷新 / 分享后的链接仍指向新语言；
- * 没带时返回 null（语言由 localStorage 偏好承载，不去改动用户的链接）
+ * 更新链接中已有的 `lang` 参数；仅在偏好无法保存时补上缺失的参数。
  */
-export function syncLocaleInUrl(href: string, next: Locale): string | null {
+export function syncLocaleInUrl(href: string, next: Locale, addIfMissing = false): string | null {
   let url: URL;
   try {
     url = new URL(href);
   } catch {
     return null;
   }
-  if (!url.searchParams.has('lang')) return null;
+  if (!addIfMissing && !url.searchParams.has('lang')) return null;
   url.searchParams.set('lang', next);
   return url.toString();
 }
@@ -100,15 +99,16 @@ if (typeof document !== 'undefined') {
  * 不能用 location.replace(新地址)：地址只有 hash 不同（或完全相同）时浏览器按页内跳转处理，不会重载
  */
 export function setLocale(next: Locale): void {
+  let useUrlFallback = false;
   try {
     localStorage.setItem(LOCALE_STORAGE_KEY, next);
   } catch {
-    // 存不下偏好时仍然重载：当前这一次切换由 ?lang= 参数承载
+    useUrlFallback = true;
   }
   if (typeof window === 'undefined') {
     return;
   }
-  const synced = syncLocaleInUrl(window.location.href, next);
+  const synced = syncLocaleInUrl(window.location.href, next, useUrlFallback);
   if (synced) {
     window.history.replaceState(null, '', synced);
   }

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ts from 'typescript';
 
-import { LOCALE_STORAGE_KEY, resolveLocale, syncLocaleInUrl } from './index';
+import { LOCALE_STORAGE_KEY, resolveLocale, setLocale, syncLocaleInUrl } from './index';
 import { EN_US } from './en-US';
 
 // jsdom 环境下 import.meta.url 不是 file: 协议，改用 vitest 的工作目录（包根）定位源码
@@ -153,6 +153,8 @@ function isTypePosition(node: ts.Node): boolean {
 
 describe('i18n', () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     localStorage.clear();
   });
 
@@ -209,12 +211,38 @@ describe('i18n', () => {
     ).toBe('en-US');
   });
 
-  it('切换语言时只改写链接里已有的 ?lang=，保留其余参数与 hash', () => {
+  it('默认只改写链接里已有的 ?lang=，保留其余参数与 hash', () => {
     expect(syncLocaleInUrl('https://a.b/c?readonly=1#/group-flow', 'en-US')).toBeNull();
     expect(syncLocaleInUrl('https://a.b/c/?lang=zh-CN&readonly=1#/group-flow', 'en-US')).toBe(
       'https://a.b/c/?lang=en-US&readonly=1#/group-flow'
     );
     expect(syncLocaleInUrl('not a url', 'en-US')).toBeNull();
+  });
+
+  it.each([true, false])('链接没有 lang 时，仅在偏好写入失败后补上参数（可写：%s）', (writable) => {
+    const href = 'https://a.b/c?readonly=1#/group-flow';
+    const reload = vi.fn();
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', { location: { href, reload }, history: { replaceState } });
+    if (!writable) {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+        throw new DOMException('quota exceeded', 'QuotaExceededError');
+      });
+    }
+
+    setLocale('zh-CN');
+
+    if (writable) {
+      expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('zh-CN');
+      expect(replaceState).not.toHaveBeenCalled();
+    } else {
+      expect(replaceState).toHaveBeenCalledWith(
+        null,
+        '',
+        'https://a.b/c?readonly=1&lang=zh-CN#/group-flow'
+      );
+    }
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it('语言偏好保存在约定的 localStorage key 下', () => {
